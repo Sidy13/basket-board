@@ -1,0 +1,35 @@
+.ghost {
+  pointer-events: none;
+  --ink: var(--offense);
+}
+.defense {
+  --ink: var(--defense);
+}
+.interactive {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.hit {
+  fill: transparent;
+}
+.body {
+  fill: rgb(255 255 255 / 0.55);
+  stroke: var(--ink);
+  stroke-width: 0.08;
+  stroke-dasharray: 0.18 0.12;
+}
+.label {
+  font: 700 0.42px/1 var(--font);
+  fill: var(--ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+  user-select: none;
+  pointer-events: none;
+}
+.cross {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.14;
+  stroke-linecap: round;
+  opacity: 0.5;
+}

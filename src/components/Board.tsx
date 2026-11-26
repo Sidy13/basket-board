@@ -1,0 +1,448 @@
+import { useCallback, useEffect, useMemo, useRef, type PointerEvent } from 'react';
+import { finalHolder, possessionIssues } from '../domain/possession';
+import { clampPoint } from '../domain/rules';
+import { lastPosition } from '../domain/positions';
+import { sample } from '../domain/timeline';
+import type { Point, TeamId } from '../domain/types';
+import { registerFrameRenderer } from '../playback/engine';
+import { usePlaybackStore } from '../playback/playbackStore';
+import { actionShape } from '../rendering/actionShapes';
+import { registerBoard, registerBoardSvg } from '../rendering/boardHandle';
+import {
+  clientToMeters,
+  COURT_SIZE,
+  isInsideCourt,
+  TOKEN_RADIUS,
+  toMeters,
+  toNormalized,
+  viewBox,
+} from '../rendering/coords';
+import { processStroke } from '../rendering/stroke';
+import {
+  ballActionError,
+  commitPass,
+  commitPath,
+  placeFromPalette,
+  report,
+} from '../store/commands';
+import { usePlayStore } from '../store/playStore';
+import { useStrokeStore } from '../store/strokeStore';
+import { isPathTool, useUiStore, type PathTool } from '../store/uiStore';
+import { t } from '../i18n';
+import { ActionPath, type PlayState } from './ActionPath';
+import { Ball } from './Ball';
+import { Court } from './Court';
+import { GhostToken } from './GhostToken';
+import { PlayerToken } from './PlayerToken';
+import { StepBadge } from './StepBadge';
+import { StrokePreview } from './StrokePreview';
+import styles from './Board.module.css';
+
+/** Distance minimale (px) entre deux points capturés (CLAUDE.md 9). */
+const MIN_SAMPLE_PX = 2;
+/** En dessous, un appui-relâcher sur le porteur est un tap (passe en deux touches). */
+const TAP_PX = 8;
+const round = (n: number) => Math.round(n * 10000) / 10000;
+
+interface StrokeGesture {
+  kind: 'path';
+  tool: PathTool;
+  pointerId: number;
+  playerId: string;
+  lastX: number;
+  lastY: number;
+  points: Point[];
+}
+
+interface PassGesture {
+  kind: 'pass';
+  pointerId: number;
+  fromId: string;
+  /** Position de l'émetteur, en mètres. */
+  from: Point;
+  downX: number;
+  downY: number;
+}
+
+/** Joueur (jeton ou fantôme) sous le point écran donné. */
+function playerAt(clientX: number, clientY: number): string | null {
+  for (const el of document.elementsFromPoint(clientX, clientY)) {
+    const host = el.closest('[data-player-id],[data-ghost-id]');
+    if (host) return host.getAttribute('data-player-id') ?? host.getAttribute('data-ghost-id');
+  }
+  return null;
+}
+
+export function Board() {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const gesture = useRef<StrokeGesture | PassGesture | null>(null);
+  const play = usePlayStore((s) => s.play);
+  const courtType = play.court.type;
+  const selectedId = useUiStore((s) => s.selectedPlayerId);
+  const selectedActionId = useUiStore((s) => s.selectedActionId);
+  const armed = useUiStore((s) => s.armed);
+  const tool = useUiStore((s) => s.tool);
+  const passFrom = useUiStore((s) => s.passFrom);
+  const tokenStyle = useUiStore((s) => s.tokenStyle);
+  const select = useUiStore((s) => s.select);
+  const selectAction = useUiStore((s) => s.selectAction);
+  const status = usePlaybackStore((s) => s.status);
+  const cursor = usePlaybackStore((s) => s.cursor);
+  const showPaths = usePlaybackStore((s) => s.showPaths);
+  /** Règle 23 : pendant la lecture, le plateau est en lecture seule. */
+  const playing = status !== 'idle';
+  const drawing = !playing && tool !== 'select';
+  const ballRef = useRef<SVGGElement>(null);
+
+  const toNormalizedPoint = useCallback(
+    (clientX: number, clientY: number): Point | null => {
+      const svg = svgRef.current;
+      const m = svg && clientToMeters(svg, clientX, clientY);
+      return m ? toNormalized(m, courtType) : null;
+    },
+    [courtType],
+  );
+
+  useEffect(() => {
+    registerBoard(toNormalizedPoint);
+    registerBoardSvg(svgRef.current);
+    return () => {
+      registerBoard(null);
+      registerBoardSvg(null);
+    };
+  }, [toNormalizedPoint]);
+
+  const teamOf = useMemo(() => {
+    const map = new Map<string, TeamId>();
+    for (const p of play.players) map.set(p.id, p.teamId);
+    return map;
+  }, [play.players]);
+
+  /** Fins de parcours des joueurs qui ont déjà bougé (poignées pour le tracé suivant). */
+  const ghosts = useMemo(
+    () =>
+      play.players.flatMap((p) => {
+        const last = lastPosition(play, p.id);
+        if (!last || (last.x === p.start.x && last.y === p.start.y)) return [];
+        return [{ player: p, at: toMeters(last, courtType) }];
+      }),
+    [play, courtType],
+  );
+  const ghostIds = useMemo(() => new Set(ghosts.map((g) => g.player.id)), [ghosts]);
+
+  const shapes = useMemo(
+    () =>
+      play.actions.flatMap((action) => {
+        const shape = actionShape(play, action, courtType);
+        return shape ? [{ action, shape }] : [];
+      }),
+    [play, courtType],
+  );
+
+  const visibleShapes = playing && !showPaths ? [] : shapes;
+
+  /** Règle 24 : actions incohérentes, signalées à l'écran. */
+  const invalidIds = useMemo(() => new Set(possessionIssues(play).map((i) => i.actionId)), [play]);
+  const endHolder = useMemo(() => finalHolder(play), [play]);
+  const startHolder = play.initialBallHolderId;
+
+  const passFromAt = useMemo(() => {
+    const p = passFrom && lastPosition(play, passFrom);
+    return p ? toMeters(p, courtType) : null;
+  }, [passFrom, play, courtType]);
+
+  // --- Lecture animée ---------------------------------------------------------------
+  // Les jetons sont déplacés directement dans le DOM à chaque frame (CLAUDE.md 9, performance).
+  // React ne réécrit pas leur transform tant que leurs props ne changent pas ; à la sortie de la
+  // lecture, on remet les valeurs d'origine (règle 23 : retour aux positions initiales).
+  useEffect(() => {
+    const svg = svgRef.current;
+    const ballEl = ballRef.current;
+    if (!playing || !svg) return;
+    const tokens = new Map<string, { el: Element; original: string | null }>();
+    for (const el of svg.querySelectorAll('[data-player-id]')) {
+      const id = el.getAttribute('data-player-id');
+      if (id) tokens.set(id, { el, original: el.getAttribute('transform') });
+    }
+    registerFrameRenderer((time) => {
+      const { timeline, play: played } = usePlaybackStore.getState();
+      if (!timeline || !played) return;
+      const frame = sample(timeline, played, time);
+      for (const [id, { el }] of tokens) {
+        const p = frame.players[id];
+        if (!p) continue;
+        const m = toMeters(p, courtType);
+        el.setAttribute('transform', `translate(${m.x} ${m.y})`);
+      }
+      if (ballEl) {
+        if (frame.ball) {
+          const m = toMeters(frame.ball, courtType);
+          ballEl.setAttribute('transform', `translate(${m.x} ${m.y})`);
+          ballEl.style.display = '';
+        } else ballEl.style.display = 'none';
+      }
+    }, usePlaybackStore.getState().t);
+    return () => {
+      registerFrameRenderer(null);
+      for (const { el, original } of tokens.values()) {
+        if (original !== null) el.setAttribute('transform', original);
+      }
+    };
+  }, [playing, courtType]);
+
+  /** Courbes pendant la lecture : étape en cours nette, jouées estompées, à venir en pointillé. */
+  const playStateOf = (step: number): PlayState | null => {
+    if (!playing || !cursor) return null;
+    if (step < cursor.step || (step === cursor.step && cursor.phase === 'done')) return 'past';
+    return step === cursor.step ? 'current' : 'future';
+  };
+
+  // --- Gestes des outils ------------------------------------------------------------
+
+  const beginCapture = (e: PointerEvent<SVGElement>): boolean => {
+    const svg = svgRef.current;
+    if (!svg) return false;
+    svg.setPointerCapture(e.pointerId);
+    return true;
+  };
+
+  const startStroke = (e: PointerEvent<SVGElement>, playerId: string, pathTool: PathTool) => {
+    const current = usePlayStore.getState().play;
+    const anchor = lastPosition(current, playerId);
+    if (!anchor || !beginCapture(e)) return;
+    const start = toMeters(anchor, courtType);
+    gesture.current = {
+      kind: 'path',
+      tool: pathTool,
+      pointerId: e.pointerId,
+      playerId,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      points: [start],
+    };
+    useStrokeStore.getState().begin([start], teamOf.get(playerId) ?? null, 'path');
+  };
+
+  /** Passe (CLAUDE.md 8.3) : glisser du porteur vers le receveur, ou toucher l'un puis l'autre. */
+  const startPass = (e: PointerEvent<SVGElement>, playerId: string) => {
+    const ui = useUiStore.getState();
+    if (ui.passFrom) {
+      const from = ui.passFrom;
+      ui.setPassFrom(null);
+      if (from !== playerId) commitPass(from, playerId);
+      return;
+    }
+    const error = ballActionError('pass', playerId);
+    if (error) {
+      ui.notify(`error.${error}`);
+      return;
+    }
+    const anchor = lastPosition(usePlayStore.getState().play, playerId);
+    if (!anchor || !beginCapture(e)) return;
+    const from = toMeters(anchor, courtType);
+    gesture.current = {
+      kind: 'pass',
+      pointerId: e.pointerId,
+      fromId: playerId,
+      from,
+      downX: e.clientX,
+      downY: e.clientY,
+    };
+    useStrokeStore.getState().begin([from, from], teamOf.get(playerId) ?? null, 'pass');
+  };
+
+  /** Appui sur un jeton ou un fantôme avec un outil autre que Sélection. */
+  const onToolStart = (e: PointerEvent<SVGElement>, playerId: string) => {
+    const ui = useUiStore.getState();
+    if (ui.tool === 'pass') {
+      startPass(e, playerId);
+      return;
+    }
+    if (!isPathTool(ui.tool)) return;
+    startStroke(e, playerId, ui.tool);
+  };
+  // Référence stable pour ne pas re-rendre les jetons (memo) à chaque rendu du plateau.
+  const toolStartRef = useRef(onToolStart);
+  useEffect(() => {
+    toolStartRef.current = onToolStart;
+  });
+  const stableToolStart = useCallback(
+    (e: PointerEvent<SVGElement>, playerId: string) => toolStartRef.current(e, playerId),
+    [],
+  );
+
+  const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    const g = gesture.current;
+    const svg = svgRef.current;
+    if (!g || !svg || g.pointerId !== e.pointerId) return;
+    const m = clientToMeters(svg, e.clientX, e.clientY);
+    if (!m) return;
+    if (g.kind === 'pass') {
+      useStrokeStore.getState().setPoints([g.from, m]);
+      return;
+    }
+    if (Math.hypot(e.clientX - g.lastX, e.clientY - g.lastY) < MIN_SAMPLE_PX) return;
+    const { w, h } = COURT_SIZE[courtType];
+    g.points.push({ x: Math.min(w, Math.max(0, m.x)), y: Math.min(h, Math.max(0, m.y)) });
+    g.lastX = e.clientX;
+    g.lastY = e.clientY;
+    useStrokeStore.getState().setPoints([...g.points]);
+  };
+
+  const endPass = (g: PassGesture, e: PointerEvent<SVGSVGElement>) => {
+    const target = playerAt(e.clientX, e.clientY);
+    if (target && target !== g.fromId) {
+      commitPass(g.fromId, target);
+      return;
+    }
+    if (Math.hypot(e.clientX - g.downX, e.clientY - g.downY) < TAP_PX) {
+      const ui = useUiStore.getState();
+      ui.setPassFrom(g.fromId);
+      ui.notify('info.pickReceiver', undefined, 'info');
+    }
+  };
+
+  const endStroke = (g: StrokeGesture) => {
+    const path = processStroke(g.points);
+    if (!path) {
+      // Geste trop court : c'est un tap, on sélectionne le joueur.
+      select(g.playerId);
+      return;
+    }
+    const normalized = path.map((p) => {
+      const n = clampPoint(toNormalized(p, courtType));
+      return { x: round(n.x), y: round(n.y) };
+    });
+    commitPath(g.tool, g.playerId, normalized);
+  };
+
+  const endGesture = (e: PointerEvent<SVGSVGElement>, commit: boolean) => {
+    const g = gesture.current;
+    if (!g || g.pointerId !== e.pointerId) return;
+    gesture.current = null;
+    useStrokeStore.getState().clear();
+    if (!commit) return;
+    if (g.kind === 'pass') endPass(g, e);
+    else endStroke(g);
+  };
+
+  // --- Fond du terrain ---------------------------------------------------------------
+
+  const onBackgroundDown = (e: PointerEvent<SVGSVGElement>) => {
+    if (playing) return;
+    const ui = useUiStore.getState();
+    if (ui.passFrom) {
+      ui.setPassFrom(null);
+      return;
+    }
+    if (!armed) {
+      select(null);
+      return;
+    }
+    const p = toNormalizedPoint(e.clientX, e.clientY);
+    if (p && isInsideCourt(p)) placeFromPalette(armed, p);
+  };
+
+  const onMove = useCallback(
+    (id: string, to: Point) => report(usePlayStore.getState().movePlayer(id, to)),
+    [],
+  );
+
+  return (
+    <svg
+      ref={svgRef}
+      className={`${styles.board} ${armed ? styles.armed : ''} ${playing ? styles.readOnly : ''}`}
+      viewBox={viewBox(courtType)}
+      preserveAspectRatio="xMidYMid meet"
+      onPointerDown={onBackgroundDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={(e) => endGesture(e, true)}
+      onPointerCancel={(e) => endGesture(e, false)}
+      role="img"
+      aria-label={t('board.aria')}
+    >
+      <Court type={courtType} />
+      {!playing &&
+        ghosts.map(({ player, at }) => (
+          <GhostToken
+            key={player.id}
+            player={player}
+            at={at}
+            interactive={drawing}
+            tokenStyle={tokenStyle}
+            hasBall={player.id === endHolder}
+            onToolStart={stableToolStart}
+          />
+        ))}
+      {visibleShapes.map(({ action, shape }) => (
+        <ActionPath
+          key={action.id}
+          actionId={action.id}
+          type={action.type}
+          shape={shape}
+          teamId={teamOf.get(action.playerId) ?? 'offense'}
+          selected={action.id === selectedActionId}
+          invalid={invalidIds.has(action.id)}
+          interactive={!drawing && !playing}
+          playState={playStateOf(action.step)}
+          hideBar={
+            playing &&
+            cursor?.step === action.step &&
+            cursor.phase === 'A' &&
+            action.type === 'screen'
+          }
+          onSelect={selectAction}
+        />
+      ))}
+      {passFromAt && !playing && (
+        <circle
+          className={styles.passFrom}
+          cx={passFromAt.x}
+          cy={passFromAt.y}
+          r={TOKEN_RADIUS + 0.25}
+          data-pass-from={passFrom}
+        />
+      )}
+      {play.players.map((p) => (
+        <PlayerToken
+          key={p.id}
+          player={p}
+          courtType={courtType}
+          selected={!playing && p.id === selectedId}
+          tokenStyle={tokenStyle}
+          ball={
+            playing
+              ? null
+              : p.id === startHolder
+                ? 'initial'
+                : p.id === endHolder && !ghostIds.has(p.id)
+                  ? 'final'
+                  : null
+          }
+          drawing={drawing}
+          onSelect={select}
+          onMove={onMove}
+          onToolStart={stableToolStart}
+        />
+      ))}
+      {visibleShapes.map(({ action, shape }) => (
+        <StepBadge
+          key={action.id}
+          actionId={action.id}
+          step={action.step}
+          at={shape.badge}
+          selected={action.id === selectedActionId}
+          invalid={invalidIds.has(action.id)}
+          dim={playStateOf(action.step) === 'past' || playStateOf(action.step) === 'future'}
+          onSelect={selectAction}
+        />
+      ))}
+      {playing && (
+        <g ref={ballRef} className={styles.playbackBall} data-playback-ball="">
+          <Ball />
+        </g>
+      )}
+      <StrokePreview />
+    </svg>
+  );
+}

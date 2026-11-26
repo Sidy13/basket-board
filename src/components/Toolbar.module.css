@@ -1,0 +1,82 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--chrome);
+  color: var(--chrome-text);
+}
+.title {
+  margin: 0 8px 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.spacer {
+  flex: 1;
+}
+.segmented,
+.group {
+  display: flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.1);
+}
+.segment,
+.button,
+.icon {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: 600 0.88rem/1 var(--font);
+  white-space: nowrap;
+}
+.icon {
+  min-width: 44px;
+  font-size: 1.3rem;
+}
+.icon:disabled {
+  opacity: 0.35;
+}
+.segment[aria-checked='true'],
+.button[aria-pressed='true'] {
+  background: var(--chrome-text);
+  color: var(--chrome);
+}
+.button {
+  border: 1px solid rgb(255 255 255 / 0.25);
+}
+.button[aria-pressed='true'] {
+  border-color: var(--chrome-text);
+}
+.button:hover:not([aria-pressed='true']),
+.icon:hover:not(:disabled),
+.segment:hover:not([aria-checked='true']) {
+  background: rgb(255 255 255 / 0.12);
+}
+.segment:disabled,
+.button:disabled {
+  opacity: 0.4;
+}
+.system {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.systemName {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.85);
+}
+.dirty {
+  color: var(--accent);
+  font-size: 0.8rem;
+}

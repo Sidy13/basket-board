@@ -1,0 +1,73 @@
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useDialogStore, type DialogRequest } from '../store/dialogStore';
+import styles from './Dialog.module.css';
+
+function DialogBody({ request }: { request: DialogRequest }) {
+  const close = useDialogStore((s) => s.close);
+  const [text, setText] = useState(request.input?.value ?? '');
+  const primary = request.choices.find((c) => c.tone === 'primary') ?? request.choices[0];
+  const cancel = () => close({ choice: null, text });
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (primary) close({ choice: primary.id, text });
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      cancel();
+    }
+  };
+
+  return (
+    <div
+      className={styles.backdrop}
+      onPointerDown={(e) => e.target === e.currentTarget && cancel()}
+    >
+      <form
+        className={styles.dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dialog-title"
+        onSubmit={onSubmit}
+        onKeyDown={onKeyDown}
+      >
+        <h2 id="dialog-title" className={styles.title}>
+          {request.title}
+        </h2>
+        {request.message && <p className={styles.message}>{request.message}</p>}
+        {request.input && (
+          <label className={styles.field}>
+            <span>{request.input.label}</span>
+            <input
+              className={styles.input}
+              value={text}
+              autoFocus
+              onChange={(e) => setText(e.target.value)}
+            />
+          </label>
+        )}
+        <div className={styles.choices}>
+          {request.choices.map((c, i) => (
+            <button
+              key={c.id}
+              type={c === primary ? 'submit' : 'button'}
+              className={`${styles.choice} ${c.tone ? styles[c.tone] : ''}`}
+              autoFocus={!request.input && i === 0}
+              onClick={c === primary ? undefined : () => close({ choice: c.id, text })}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/** Boîte de dialogue modale unique, pilotée par dialogStore. */
+export function Dialog() {
+  const request = useDialogStore((s) => s.request);
+  const seq = useDialogStore((s) => s.seq);
+  return request ? <DialogBody key={seq} request={request} /> : null;
+}

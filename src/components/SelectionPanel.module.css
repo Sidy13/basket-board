@@ -1,0 +1,107 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.label,
+.empty {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.positions {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.pos {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font: 650 0.9rem/1 var(--font);
+  color: var(--text);
+}
+.pos[aria-pressed='true'] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}
+.pos:disabled:not([aria-pressed='true']) {
+  opacity: 0.35;
+}
+.delete {
+  min-height: 44px;
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--danger);
+  font: 600 0.9rem/1 var(--font);
+}
+.delete:hover {
+  background: var(--danger);
+  color: #fff;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+}
+.ball {
+  min-height: 44px;
+  border: 2px solid var(--ball);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ball-seam);
+  font: 650 0.9rem/1 var(--font);
+}
+.ball::before {
+  content: '';
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--ball);
+  vertical-align: -0.08em;
+}
+.ball[aria-pressed='true'] {
+  background: var(--ball);
+  color: #fff;
+}
+.ball[aria-pressed='true']::before {
+  background: #fff;
+}
+.targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.target {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 2px solid var(--offense);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--offense-dark);
+  font: 650 0.9rem/1 var(--font);
+}
+.target.defense {
+  border-color: var(--defense);
+  color: var(--defense);
+}
+.target.none {
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+.target[aria-pressed='true'] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}

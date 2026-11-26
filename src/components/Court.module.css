@@ -1,0 +1,24 @@
+.court {
+  pointer-events: none;
+}
+.floor {
+  fill: var(--court-floor);
+}
+.line,
+.boundary {
+  fill: none;
+  stroke: var(--court-line);
+  stroke-width: 0.06;
+  stroke-linejoin: round;
+}
+.boundary {
+  stroke-width: 0.1;
+}
+.dashed {
+  stroke-dasharray: 0.3 0.25;
+}
+.rim {
+  fill: none;
+  stroke: var(--rim);
+  stroke-width: 0.06;
+}

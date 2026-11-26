@@ -1,0 +1,1115 @@
+# CLAUDE.md : Tableau tactique de basket (ardoise numérique)
+
+> Ce fichier est la source de vérité du projet. Lis-le en entier avant toute modification.
+> En cas d'ambiguïté fonctionnelle, pose une question avant de coder plutôt que de supposer.
+
+---
+
+## 1. Contexte et objectif
+
+Les coachs de basket expliquent systèmes et placements sur une ardoise, à la main : joueurs en cercles, flèches de déplacement, numéros d'ordre, passes, écrans. Ce projet est une **application web qui remplace cette ardoise**.
+
+Le coach (ou son staff) doit pouvoir, en quelques gestes :
+
+1. Placer 1 à 5 joueurs d'une équipe sur un terrain, chacun avec son poste (**G, SG, F, PF, C**).
+2. Placer une **deuxième équipe** (adversaire / défense) sur le même terrain.
+3. Dessiner **à main levée**, depuis un joueur, une courbe qui représente son **déplacement**.
+4. **Numéroter** chaque courbe : le numéro est l'**ordre d'exécution**. Plusieurs courbes peuvent partager le même numéro (déplacements simultanés).
+5. Représenter la **balle** (qui la possède, à qui elle est passée) et les **écrans** (qui pose un écran, et où).
+6. **Lire le schéma tactique** : une fois les courbes dessinées, lancer une lecture animée où les joueurs (et la balle) **se déplacent sur le terrain en suivant les courbes**, étape par étape, dans l'ordre des numéros.
+7. Sauvegarder, rouvrir, exporter l'ardoise (image / PDF / JSON).
+8. **Enregistrer des systèmes dans une bibliothèque** pour les retrouver plus tard : les lister, les rouvrir pour les modifier, ou les **revoir** directement en lecture animée.
+
+**Public cible** : coachs et entraîneurs de clubs, souvent sur tablette au bord du terrain, parfois au stylet ou au doigt. L'usage tactile est donc prioritaire, pas un bonus.
+
+**Langue de l'interface** : français par défaut (i18n prévue, voir section 11).
+
+---
+
+## 2. Glossaire métier
+
+| Terme | Définition dans ce projet |
+|---|---|
+| Ardoise / Play | Un schéma tactique complet (joueurs, actions, balle). Unité de sauvegarde. |
+| Équipe | Un groupe de 1 à 5 joueurs. Deux équipes max : `offense` (attaque) et `defense`. |
+| Poste | `G` meneur, `SG` arrière, `F` ailier, `PF` ailier fort, `C` pivot. Correspond aux numéros 1 à 5. |
+| Étape (step) | Entier >= 1 indiquant l'ordre d'exécution. Toutes les actions d'une même étape sont simultanées. |
+| Déplacement (cut / move) | Courbe d'un joueur sans balle. |
+| Dribble | Déplacement d'un joueur **avec** la balle. |
+| Passe | Transfert de balle d'un joueur à un autre, à une étape donnée. |
+| Écran (screen) | Un joueur bloque un défenseur pour libérer un coéquipier. Représenté par un trait terminé par une barre perpendiculaire (convention classique des playbooks). |
+| Porteur | Joueur qui a la balle à un instant donné. Un seul porteur à la fois. |
+| Lecture (playback) | Animation de l'ardoise : les jetons suivent leurs courbes dans l'ordre des étapes. État transitoire, jamais sauvegardé. |
+| Timeline | Structure **calculée** à partir du `Play` qui associe à chaque instant `t` la position de chaque joueur et de la balle. |
+| Phase | Sous-division d'une étape : phase A (déplacements, dribbles, écrans), puis phase B (passes). |
+| Système | Synonyme coach d'une ardoise enregistrée (ex: "Horns", "Flex"). Dans le code, c'est un `Play`. |
+| Bibliothèque | Ensemble des systèmes enregistrés sur l'appareil. Permet de lister, rechercher, rouvrir, revoir (lecture), dupliquer, renommer et supprimer des systèmes. |
+| Brouillon | Ardoise en cours d'édition. Elle est sauvegardée automatiquement pour ne rien perdre, mais n'entre dans la bibliothèque que par un enregistrement explicite. |
+
+### Correspondance postes et numéros
+
+| N° | Initiales | Libellé |
+|---|---|---|
+| 1 | G | Meneur (guard) |
+| 2 | SG | Arrière (shooting guard) |
+| 3 | F | Ailier (forward) |
+| 4 | PF | Ailier fort (power forward) |
+| 5 | C | Pivot (center) |
+
+Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joueur. Un poste ne peut être utilisé qu'une fois par équipe.
+
+### Conventions graphiques (à respecter, ce sont celles que les coachs lisent déjà)
+
+| Élément | Rendu |
+|---|---|
+| Déplacement sans balle | Trait plein, courbe, flèche à l'extrémité |
+| Dribble | Trait ondulé (zigzag lissé), flèche à l'extrémité |
+| Passe | Trait pointillé du porteur vers le receveur, flèche à l'extrémité |
+| Écran | Trait plein terminé par une barre perpendiculaire (forme de T) |
+| Balle | Petit ballon orange accroché au porteur initial |
+| Numéro d'étape | Pastille numérotée posée près du début de la courbe |
+| Équipe 1 (attaque) | Cercles pleins, couleur principale (bleu par défaut) |
+| Équipe 2 (défense) | Cercles avec bordure marquée, couleur secondaire (rouge par défaut) |
+| Affichage "Croix" (option) | Chaque joueur est une simple croix : bleue pour l'attaque, rouge pour la défense, sans initiales (décision 2) |
+
+---
+
+## 3. Périmètre fonctionnel
+
+### 3.1 MVP (jalons M1 à M5)
+
+- Terrain **demi-terrain** par défaut, bascule **terrain complet**.
+- Placement des joueurs par glisser-déposer depuis une palette (postes disponibles par équipe).
+- Déplacement d'un joueur déjà posé, suppression, changement de poste.
+- Deux équipes sur le terrain, couleurs distinctes.
+- Dessin à main levée d'une courbe depuis un joueur, avec lissage.
+- Numérotation : chaque action a un numéro d'étape modifiable. Plusieurs actions peuvent avoir le même numéro.
+- Outils : **déplacement**, **passe**, **écran**. Pas d'outil dédié au dribble : un déplacement du porteur de balle est automatiquement un **dribble** (décision 19).
+- Balle : définition du porteur initial, mise à jour logique du porteur après chaque passe.
+- Annuler / rétablir (undo / redo), effacer tout.
+- **Lecture animée (playback)** : les joueurs se déplacent le long de leurs courbes, étape par étape, la balle suit le porteur et vole lors des passes.
+- Contrôles de lecture : lecture / pause, retour au début, étape précédente / suivante, curseur de progression, vitesse (0,5x, 1x, 2x).
+- Sauvegarde locale (navigateur) et export / import JSON.
+- **Bibliothèque de systèmes** : enregistrer l'ardoise courante sous un nom, lister les systèmes enregistrés (titre, date de modification, miniature du terrain), rechercher par titre, rouvrir en édition, **revoir** en lecture animée directement depuis la liste, dupliquer, renommer, supprimer (avec confirmation).
+- Export image (PNG) de l'ardoise.
+
+### 3.2 Après le MVP
+
+- Export de la lecture animée en vidéo ou GIF.
+- Plusieurs ardoises regroupées en un "playbook" (dossiers / catégories dans la bibliothèque : attaque placée, sortie de touche, contre-attaque...).
+- Synchronisation de la bibliothèque entre appareils.
+- Export PDF multi-pages.
+- Comptes utilisateurs et partage par lien.
+- Annotations texte libres.
+- Terrain NBA en plus de FIBA.
+- PWA installable, mode hors ligne.
+
+### 3.3 Hors périmètre (pour l'instant)
+
+- Statistiques de match, chronomètre, composition d'équipe, gestion de club.
+- Intelligence artificielle de suggestion de systèmes.
+- Édition collaborative temps réel.
+
+---
+
+## 4. Règles métier (invariants à ne jamais casser)
+
+1. Une équipe contient **0 à 5 joueurs**, chacun avec un poste **unique** dans l'équipe.
+2. Il y a **au plus 2 équipes** par ardoise.
+3. Un joueur appartient à une seule équipe.
+4. Une action (déplacement, dribble, passe, écran) a **toujours** un numéro d'étape `>= 1`.
+5. **Plusieurs actions peuvent partager la même étape**, y compris de joueurs différents. Un même joueur ne peut pas avoir deux actions avec courbe (déplacement, dribble ou écran) dans la même étape. En revanche il peut se déplacer et recevoir une passe dans la même étape si l'ordre logique est défini par la règle 9.
+6. Il y a **un seul porteur de balle** à tout instant. Le porteur initial est choisi parmi les joueurs de l'équipe qui a la balle (attaque).
+7. **Dribble** : un déplacement du porteur courant de l'étape (porteur au début de l'étape) **est** un dribble, tout autre déplacement est sans balle. Le type (`move` / `dribble`) est **déduit** de la possession et recalculé après chaque modification ; il n'est jamais choisi par le coach (décision 19).
+8. **Passe** : l'émetteur doit être le porteur à cette étape, le receveur est un autre joueur de la même équipe. Après la passe, le receveur devient porteur.
+9. Dans une même étape, l'ordre d'évaluation est : (a) déplacements, dribbles et écrans, (b) passes. La position utilisée pour une passe est donc la **position d'arrivée** de chaque joueur à cette étape.
+10. **Position d'un joueur à l'étape n** = point final de sa dernière action de déplacement, dribble ou écran d'une étape `<= n`, sinon sa position initiale (décision 17 : le poseur reste à l'emplacement de son écran).
+11. **Écran** : le poseur est un joueur, la fin de la courbe indique l'emplacement de l'écran. La cible (défenseur ou coéquipier bénéficiaire) est optionnelle.
+12. Supprimer un joueur supprime toutes les actions qui lui sont liées (avec confirmation s'il y en a).
+13. Supprimer ou renuméroter une étape ne doit jamais créer de trou incohérent : les étapes sont **normalisées** automatiquement (1, 2, 3...) sans changer l'ordre relatif (décision 16).
+14. Toutes les coordonnées sont stockées en **coordonnées normalisées** (voir section 7), jamais en pixels.
+
+### Règles de lecture animée
+
+15. La lecture est **dérivée** du `Play` (via `buildTimeline`) et ne le **modifie jamais** : `Player.start` reste intact, la position animée vit uniquement dans l'état de lecture.
+16. Les étapes se jouent dans l'ordre croissant, **sans chevauchement** : l'étape n+1 démarre quand l'étape n est terminée.
+17. Chaque étape comporte deux phases : **phase A** (tous les déplacements, dribbles et écrans de l'étape, en simultané), puis **phase B** (les passes de l'étape). Comme il n'y a qu'un seul porteur à la fois, une étape contient en pratique **au plus une passe** par équipe.
+18. En phase A, un joueur suit **exactement** la courbe dessinée, du premier au dernier point, avec un paramétrage par **longueur d'arc** (pas de vitesse qui varie selon la densité des points).
+19. Les actions d'une même étape sont **synchronisées** : elles démarrent et finissent ensemble. La durée de la phase A est `max(longueur des courbes) / vitesse de base`, bornée par une durée minimale et maximale (valeurs par défaut en section 9).
+20. Un joueur sans action à une étape **reste immobile** à sa dernière position.
+21. La balle est **attachée au porteur** (elle suit sa position, y compris pendant un dribble). Pendant une passe, elle vole en **ligne droite** de l'émetteur au receveur, aux positions d'arrivée de la phase A, puis s'attache au receveur.
+22. Les écrans n'ont pas de mouvement propre au-delà de la courbe du poseur : à la fin de la courbe, la barre d'écran s'affiche et reste visible jusqu'à la fin de l'étape.
+23. Pendant la lecture, **l'édition est désactivée** (mode lecture seule). Quitter la lecture restaure l'affichage des positions initiales.
+24. La lecture reste cohérente même si une action est invalide : une incohérence (ex: passe émise par un non-porteur) interrompt la lecture avec un message clair, jamais un comportement silencieux.
+
+### Règles de la bibliothèque
+
+25. Chaque système enregistré a un `id` unique et stable. Réenregistrer un système ouvert **met à jour** cette entrée (même `id`, `updatedAt` rafraîchi), il n'en crée pas une nouvelle. "Enregistrer sous" et "Dupliquer" créent un nouvel `id`.
+26. Un système rouvert est **identique** à celui enregistré (round-trip sans perte) et se rejoue de la même façon.
+27. Enregistrer, renommer ou supprimer un système ne modifie **jamais** un autre système de la bibliothèque.
+28. Le titre est obligatoire (non vide après `trim`). Deux systèmes peuvent porter le même titre (ils sont distingués par leur `id`), mais l'interface le signale.
+29. Ouvrir un autre système alors que l'ardoise courante a des **modifications non enregistrées** demande confirmation (enregistrer / abandonner / annuler).
+30. "Revoir" un système depuis la bibliothèque l'ouvre en **lecture seule** et lance la lecture animée. Rien n'est réécrit dans la bibliothèque tant que le coach ne repasse pas en édition et n'enregistre pas.
+31. Une entrée illisible (JSON corrompu, `schemaVersion` inconnue) est signalée et isolée dans la liste, elle ne fait pas planter la bibliothèque.
+
+---
+
+## 5. Stack technique et justification
+
+| Besoin | Choix | Pourquoi |
+|---|---|---|
+| UI | **React 18 + TypeScript (strict)** | Écosystème, typage du modèle métier |
+| Build | **Vite** | Démarrage rapide, configuration minimale |
+| État | **Zustand** (+ middleware d'historique pour undo/redo) | Léger, adapté à un état d'éditeur |
+| Rendu | **SVG** | Hit-testing natif, sélection d'éléments, export vectoriel simple, zoom sans perte |
+| Entrées | **Pointer Events** | Une seule API pour souris, doigt et stylet |
+| Tracé libre | Capture de points + **simplification (Ramer-Douglas-Peucker)** + lissage (Catmull-Rom ou `perfect-freehand`) | Courbes propres même au doigt |
+| Animation | **`requestAnimationFrame`** + horloge maison, interpolation sur longueur d'arc | Contrôle total (pause, vitesse, curseur), aucune dépendance. Pas de lib d'animation au MVP. |
+| Tests unitaires | **Vitest** | Intégré à Vite |
+| Tests E2E | **Playwright** | Test du tracé tactile et des exports |
+| Style | **CSS Modules** ou Tailwind (à trancher, voir section 12) | |
+| Lint / format | ESLint + Prettier | |
+
+**Pourquoi SVG et pas Canvas ?** Le nombre d'éléments est faible (une dizaine de joueurs, quelques dizaines de courbes). SVG offre sélection, survol, suppression et export sans réécrire un moteur de picking. Si des problèmes de performance apparaissent au tracé, on peut dessiner la courbe **en cours** sur un `<canvas>` superposé et la convertir en SVG au relâchement.
+
+**Pas de backend pour le MVP.** Tout vit dans le navigateur. Le modèle de données est pensé pour être sérialisable en JSON afin de brancher une API plus tard.
+
+---
+
+## 6. Architecture
+
+### 6.1 Principes
+
+- **Séparer le domaine de l'affichage.** Le dossier `domain/` ne dépend ni de React ni du DOM. Il contient types, règles métier, calculs de position et de possession, et il est testé en unitaire.
+- **Le store est la seule source de vérité.** Les composants lisent le store et émettent des commandes, ils ne détiennent pas d'état métier.
+- **Toute modification passe par une commande** (`addPlayer`, `startStroke`, `commitAction`...) qui valide les invariants de la section 4 avant d'écrire dans le store. Ces commandes alimentent l'historique undo/redo.
+- **Coordonnées normalisées partout** dans le domaine. La conversion pixels <-> terrain n'existe que dans `rendering/`.
+- **Pas de logique métier dans les composants.**
+
+### 6.2 Structure du dépôt
+
+```
+basket-board/
+├── CLAUDE.md
+├── package.json
+├── vite.config.ts
+├── src/
+│   ├── domain/                # Pur TypeScript, sans React
+│   │   ├── types.ts           # Play, Team, Player, Action, Ball...
+│   │   ├── rules.ts           # Validation des invariants (section 4)
+│   │   ├── play.ts            # Opérations pures : addPlayer, movePlayer, removePlayer, setCourtType...
+│   │   ├── positions.ts       # Position d'un joueur à l'étape n
+│   │   ├── possession.ts      # Porteur de balle à l'étape n, incohérences de possession
+│   │   ├── steps.ts           # Normalisation / renumérotation des étapes
+│   │   ├── court.ts           # Dimensions FIBA en mètres (longueurs réelles)
+│   │   ├── arcLength.ts       # Longueurs cumulées et interpolation le long d'une courbe
+│   │   ├── timeline.ts        # buildTimeline(play), sample(timeline, play, t), cursorAt, pur
+│   │   └── serialization.ts   # JSON <-> Play : version, migrations, forme canonique, contentKey
+│   ├── store/
+│   │   ├── playStore.ts       # État de l'ardoise + commandes
+│   │   ├── uiStore.ts         # Outil actif, sélection, affichage des joueurs (postes / croix), mode
+│   │   ├── libraryStore.ts    # Liste des systèmes, recherche, système ouvert, état "modifié"
+│   │   ├── libraryCommands.ts # Enregistrer, ouvrir, revoir, dupliquer, renommer, supprimer, import / export, brouillon auto
+│   │   ├── dialogStore.ts     # Boîtes de dialogue (choix à plusieurs boutons, saisie d'un titre)
+│   │   ├── commands.ts        # Enchaînements d'interface (confirmations, messages d'erreur)
+│   │   ├── strokeStore.ts     # Tracé en cours (aperçu isolé, redessiné à chaque pointermove)
+│   │   └── history.ts         # Undo / redo
+│   ├── rendering/
+│   │   ├── court/fiba.ts      # Géométrie FIBA d'une moitié de terrain, en mètres
+│   │   ├── coords.ts          # Normalisé <-> mètres (unité du viewBox) <-> écran
+│   │   ├── boardHandle.ts     # Conversion écran -> terrain accessible hors du plateau (palette)
+│   │   ├── geometry.ts        # Distances, longueur de polyligne, point à une distance donnée
+│   │   ├── stroke.ts          # Simplification et lissage des tracés
+│   │   ├── markers.ts         # Flèches, zigzag dribble, pointillé, barre d'écran
+│   │   ├── actionShapes.ts    # Géométrie d'affichage de chaque type d'action (trait, pointe, barre, pastille)
+│   │   └── picking.ts         # Joueur le plus proche d'un point (cible d'un écran)
+│   ├── playback/
+│   │   ├── engine.ts          # Boucle requestAnimationFrame, horloge (dt plafonné), vitesse ; registre du rendu des frames
+│   │   └── playbackStore.ts   # État de lecture : idle / playing / paused / ended, t, vitesse, étape et phase en cours
+│   ├── components/
+│   │   ├── App.tsx            # Mise en page + raccourcis clavier
+│   │   ├── Board.tsx          # Conteneur SVG + gestion des Pointer Events
+│   │   ├── Court.tsx          # Terrain (décoratif, sans événements)
+│   │   ├── PlayerToken.tsx
+│   │   ├── Ball.tsx           # Ballon accroché à un jeton (porteur initial, ou final estompé)
+│   │   ├── SelectionPanel.tsx # Joueur sélectionné : changer de poste, donner la balle, supprimer
+│   │   ├── Toast.tsx          # Messages d'erreur
+│   │   ├── Dialog.tsx         # Boîte de dialogue modale (dialogStore)
+│   │   ├── ActionPath.tsx     # Rend une action selon son type
+│   │   ├── ActionPanel.tsx    # Action sélectionnée : numéro d'étape, cible d'un écran, suppression
+│   │   ├── GhostToken.tsx     # Dernière position d'un joueur, poignée du tracé suivant
+│   │   ├── StrokePreview.tsx  # Aperçu du tracé en cours
+│   │   ├── StepBadge.tsx
+│   │   ├── Toolbar.tsx
+│   │   ├── PlayerPalette.tsx
+│   │   ├── StepPanel.tsx      # Liste des étapes et incohérences à corriger
+│   │   ├── PlaybackControls.tsx # Lecture, pause, reset, étape +/-, curseur, vitesse, courbes, quitter
+│   │   ├── LibraryPanel.tsx   # Liste des systèmes : rechercher, ouvrir, revoir, dupliquer, supprimer
+│   │   └── PlayThumbnail.tsx  # Miniature SVG calculée à partir du Play (rien n'est stocké en image)
+│   ├── persistence/
+│   │   ├── localStorage.ts    # Adaptateur clé / valeur injectable (clés préfixées, erreur de quota), mémoire pour les tests
+│   │   ├── library.ts         # Bibliothèque : list, get, save, remove + copyAs / renamed, recherche, titres en double
+│   │   ├── draft.ts           # Brouillon courant et préférences d'affichage
+│   │   └── exporters.ts       # PNG, JSON (PDF plus tard)
+│   ├── i18n/
+│   └── main.tsx
+├── tests/
+│   ├── unit/
+│   └── e2e/
+└── docs/
+```
+
+### 6.3 Diagramme de composants
+
+```mermaid
+flowchart LR
+    subgraph UI[Couche UI - React]
+        Board[Board SVG]
+        Toolbar
+        Palette[PlayerPalette]
+        StepPanel
+    end
+
+    subgraph State[Couche état - Zustand]
+        PlayStore[playStore]
+        UiStore[uiStore]
+        History[history undo/redo]
+    end
+
+    subgraph Domain[Domaine - TypeScript pur]
+        Rules[rules.ts]
+        Positions[positions.ts]
+        Possession[possession.ts]
+        Steps[steps.ts]
+        Serial[serialization.ts]
+    end
+
+    subgraph Render[Rendu]
+        Court[court]
+        Coords[coords.ts]
+        Stroke[stroke.ts]
+        Markers[markers.ts]
+    end
+
+    subgraph Playback[Lecture animée]
+        Controls[PlaybackControls]
+        PbStore[playbackStore]
+        Engine[engine rAF]
+        Timeline[domain/timeline.ts]
+        Arc[domain/arcLength.ts]
+    end
+
+    subgraph Persist[Persistance]
+        LS[localStorage]
+        Lib[library.ts]
+        Export[exporters]
+    end
+
+    LibPanel[LibraryPanel] --> LibStore[libraryStore]
+    LibStore --> Lib
+    LibStore --> PlayStore
+    LibStore --> PbStore
+
+    Board --> PlayStore
+    Board --> UiStore
+    Toolbar --> UiStore
+    Palette --> PlayStore
+    StepPanel --> PlayStore
+
+    PlayStore --> Rules
+    PlayStore --> Positions
+    PlayStore --> Possession
+    PlayStore --> Steps
+    PlayStore --> History
+
+    Board --> Court
+    Board --> Coords
+    Board --> Stroke
+    Board --> Markers
+
+    Controls --> PbStore
+    PbStore --> Engine
+    Engine --> Timeline
+    Timeline --> Arc
+    Timeline --> Positions
+    Timeline --> Possession
+    Engine --> Board
+    PbStore --> PlayStore
+
+    PlayStore --> Serial
+    Lib --> Serial
+    Lib --> LS
+    Serial --> Export
+```
+
+---
+
+## 7. Modèle de données
+
+### 7.1 Système de coordonnées
+
+- Repère **normalisé** : `x` et `y` dans `[0, 1]`.
+- L'origine `(0, 0)` est le coin supérieur gauche du **terrain affiché**.
+- Pour le demi-terrain, `y = 0` est la ligne de fond (côté panier) et `y = 1` la ligne médiane. Pour le terrain complet, on utilise `x` sur la longueur (0 à 1 = 28 m) et `y` sur la largeur (0 à 1 = 15 m), orientation horizontale. L'orientation d'affichage est un paramètre de rendu, pas du modèle.
+- Dimensions de référence **FIBA** : terrain 28 m x 15 m, raquette 4,90 m de large, ligne de lancer franc à 5,80 m de la ligne de fond, arc à 3 points à 6,75 m du panier, cercle de non-charge 1,25 m, centre du panier à 1,575 m de la ligne de fond.
+
+### 7.2 Types (référence, à garder synchronisés avec `domain/types.ts`)
+
+```ts
+export type Position = 'G' | 'SG' | 'F' | 'PF' | 'C';
+export type TeamId = 'offense' | 'defense';
+
+export interface Point {
+  x: number;
+  y: number;
+} // normalisé [0,1]
+
+export interface Player {
+  id: string;
+  teamId: TeamId;
+  position: Position; // unique par équipe
+  start: Point; // position initiale
+  label?: string; // texte libre optionnel (ex: prénom)
+}
+
+export type ActionType = 'move' | 'dribble' | 'pass' | 'screen';
+
+interface BaseAction {
+  id: string;
+  type: ActionType;
+  step: number; // >= 1, peut être partagé
+  playerId: string; // acteur (émetteur pour une passe, poseur pour un écran)
+}
+
+export interface MoveAction extends BaseAction {
+  type: 'move';
+  path: Point[]; // courbe lissée, premier point = position de départ
+}
+
+export interface DribbleAction extends BaseAction {
+  type: 'dribble';
+  path: Point[];
+}
+
+export interface PassAction extends BaseAction {
+  type: 'pass';
+  toPlayerId: string; // receveur
+}
+
+export interface ScreenAction extends BaseAction {
+  type: 'screen';
+  path: Point[]; // trajet du poseur jusqu'à l'emplacement de l'écran
+  targetPlayerId?: string; // joueur ciblé par l'écran (optionnel)
+}
+
+export type Action = MoveAction | DribbleAction | PassAction | ScreenAction;
+
+export interface Play {
+  schemaVersion: 1;
+  id: string;
+  title: string;
+  court: { type: 'half' | 'full'; standard: 'FIBA' };
+  players: Player[];
+  initialBallHolderId: string | null;
+  actions: Action[];
+  createdAt: string; // ISO 8601
+  updatedAt: string;
+}
+```
+
+### 7.3 Diagramme de classes
+
+```mermaid
+classDiagram
+    class Play {
+        +string id
+        +string title
+        +number schemaVersion
+        +CourtConfig court
+        +string initialBallHolderId
+        +addPlayer(player)
+        +removePlayer(id)
+        +addAction(action)
+        +removeAction(id)
+        +normalizeSteps()
+    }
+
+    class CourtConfig {
+        +string type
+        +string standard
+    }
+
+    class Player {
+        +string id
+        +TeamId teamId
+        +Position position
+        +Point start
+        +string label
+    }
+
+    class Point {
+        +number x
+        +number y
+    }
+
+    class Action {
+        <<abstract>>
+        +string id
+        +ActionType type
+        +number step
+        +string playerId
+    }
+
+    class MoveAction {
+        +Point[] path
+    }
+
+    class DribbleAction {
+        +Point[] path
+    }
+
+    class PassAction {
+        +string toPlayerId
+    }
+
+    class ScreenAction {
+        +Point[] path
+        +string targetPlayerId
+    }
+
+    Play "1" *-- "1" CourtConfig
+    Play "1" *-- "0..10" Player
+    Play "1" *-- "0..*" Action
+    Player "1" --> "1" Point : start
+    Action <|-- MoveAction
+    Action <|-- DribbleAction
+    Action <|-- PassAction
+    Action <|-- ScreenAction
+    Action "*" --> "1" Player : acteur
+    PassAction "*" --> "1" Player : receveur
+    ScreenAction "*" --> "0..1" Player : cible
+    MoveAction "1" o-- "*" Point : path
+```
+
+---
+
+## 8. Comportements clés et diagrammes
+
+### 8.1 Diagramme de séquence : tracer un déplacement numéroté
+
+Scénario : le coach sélectionne l'outil "déplacement", appuie sur un joueur, trace une courbe, relâche, puis le numéro d'étape est attribué.
+
+```mermaid
+sequenceDiagram
+    actor Coach
+    participant Board as Board (SVG)
+    participant UI as uiStore
+    participant SS as strokeStore
+    participant Stroke as stroke.ts
+    participant Cmd as commands.ts
+    participant Steps as steps.ts
+    participant Store as playStore
+    participant Domain as play.ts + rules.ts
+    participant Hist as history
+
+    Coach->>UI: choisit l'outil "déplacement"
+    Coach->>Board: pointerdown sur un joueur ou son jeton fantôme
+    Board->>Store: lastPosition(playerId)
+    Store-->>Board: point de départ du tracé
+    Board->>Board: setPointerCapture
+    Board->>SS: setPoints([départ])
+
+    loop pointermove (points à plus de 2 px du précédent)
+        Coach->>Board: déplace le doigt / stylet
+        Board->>SS: setPoints(points en mètres)
+        SS-->>Board: seul StrokePreview se redessine
+    end
+
+    Coach->>Board: pointerup
+    Board->>Stroke: processStroke(points) : simplify + smooth
+    alt geste trop court
+        Stroke-->>Board: null
+        Board->>UI: select(playerId) (c'était un tap)
+    else tracé valide
+        Stroke-->>Board: path lissé
+        Board->>Cmd: commitPath(outil, playerId, path normalisé)
+        Cmd->>Steps: defaultStep(mode) puis resolveStep (voir 8.2)
+        Cmd->>Cmd: move du porteur -> dribble ; écran -> cible devinée
+        Cmd->>Store: addAction(action)
+        Store->>Domain: addAction : checkAddAction, normalise, requalifie move/dribble, raccroche les courbes
+        alt action invalide
+            Domain-->>Store: erreur
+            Store-->>Cmd: rejet
+            Cmd->>UI: notify(message d'erreur)
+        else action valide
+            Domain-->>Store: nouvelle ardoise
+            Store->>Hist: push(snapshot)
+            Cmd->>UI: selectAction(id) (panneau pour ajuster l'étape)
+            Board-->>Coach: courbe + flèche + pastille numérotée
+        end
+    end
+```
+
+### 8.2 Attribution et édition du numéro d'étape
+
+Règle par défaut : une nouvelle action reçoit `maxStep + 1`, **sauf** si le coach a activé "même étape que la précédente" ou tape directement un numéro dans la pastille. Dans ce cas, l'action rejoint l'étape choisie (déplacement simultané).
+
+```mermaid
+flowchart TD
+    A[Nouvelle action validée] --> B{Numéro imposé par le coach ?}
+    B -- Oui --> C[step = numéro saisi]
+    B -- Non --> D{Mode même étape actif ?}
+    D -- Oui --> E[step = étape de la dernière action]
+    D -- Non --> F[step = maxStep + 1]
+    C --> G{Conflit : le joueur a déjà un move ou dribble à cette étape ?}
+    E --> G
+    F --> H[Enregistrer l'action]
+    G -- Oui --> I[Refuser et proposer l'étape suivante]
+    G -- Non --> H
+    I --> H
+    H --> J[Mettre à jour la possession et les positions]
+```
+
+### 8.3 Diagramme de séquence : passe de balle
+
+Deux gestes équivalents : **glisser** du porteur vers le receveur, ou **toucher** le porteur puis le receveur (plus fiable au doigt).
+
+```mermaid
+sequenceDiagram
+    actor Coach
+    participant Board as Board (SVG)
+    participant UI as uiStore
+    participant Cmd as commands.ts
+    participant Store as playStore
+    participant Poss as possession.ts
+    participant Domain as play.ts + rules.ts
+
+    Coach->>UI: choisit l'outil "passe"
+    Coach->>Board: appuie sur le porteur (jeton ou fantôme)
+    Board->>Cmd: ballActionError(pass, joueur)
+    Cmd->>Poss: holderAtStart(play, étape de la future passe)
+    Poss-->>Cmd: porteur au début de l'étape
+
+    alt l'émetteur n'est pas le porteur
+        Cmd-->>Board: NO_BALL ou NOT_BALL_HOLDER
+        Board->>UI: notify (seul le porteur peut passer)
+    else l'émetteur est le porteur
+        Board-->>Coach: ligne pointillée qui suit le doigt
+        alt relâché sur un autre joueur (glisser)
+            Board->>Cmd: commitPass(émetteur, receveur)
+        else relâché sur place (tap)
+            Board->>UI: setPassFrom(émetteur), "Touche le receveur"
+            Coach->>Board: touche le receveur
+            Board->>Cmd: commitPass(émetteur, receveur)
+        end
+        Cmd->>Store: addAction(pass, étape résolue)
+        Store->>Domain: checkAddAction (receveur de la même équipe, une passe par étape)
+        Domain->>Poss: newPossessionIssue(avant, après)
+        alt incohérence
+            Domain-->>Store: erreur
+            Cmd->>UI: notify(message d'erreur)
+        else valide
+            Domain-->>Store: nouvelle ardoise
+            Store-->>Board: ligne pointillée + flèche, ballon estompé sur le porteur final
+            Cmd->>UI: selectAction(id)
+        end
+    end
+```
+
+### 8.4 Diagramme d'états : mode d'interaction du plateau
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+
+    Idle --> PlacingPlayer : drag depuis la palette
+    PlacingPlayer --> Idle : drop sur le terrain
+    PlacingPlayer --> Idle : drop hors terrain (annulé)
+
+    Idle --> Armed : tap sur un poste de la palette
+    Armed --> Idle : tap sur le terrain (joueur posé)
+    Armed --> Idle : nouveau tap sur le même poste ou Échap
+
+    Idle --> MovingPlayer : drag d'un joueur (outil sélection)
+    MovingPlayer --> Idle : relâchement
+
+    Idle --> Drawing : pointerdown sur un joueur (outil déplacement ou écran)
+    Drawing --> Drawing : pointermove (ajoute des points)
+    Drawing --> Idle : pointerup, action valide
+    Drawing --> Idle : pointerup, action rejetée
+
+    Idle --> SelectingReceiver : pointerdown sur le porteur (outil passe)
+    SelectingReceiver --> Idle : relâché sur un receveur (glisser) ou tap sur un receveur
+    SelectingReceiver --> SelectingReceiver : relâché sur place (attend le tap du receveur)
+    SelectingReceiver --> Idle : annulation (Échap, tap dans le vide ou nouveau tap sur l'émetteur)
+
+    Idle --> EditingStep : tap sur une pastille
+    EditingStep --> Idle : validation du numéro
+```
+
+### 8.5 Diagramme d'activité : cycle d'utilisation type
+
+```mermaid
+flowchart TD
+    S([Début]) --> T[Choisir demi-terrain ou terrain complet]
+    T --> P1[Placer les joueurs de l'attaque G, SG, F, PF, C]
+    P1 --> P2[Placer l'équipe adverse]
+    P2 --> B[Désigner le porteur de balle initial]
+    B --> L{Reste-t-il des actions à dessiner ?}
+    L -- Oui --> O[Choisir un outil : déplacement, passe, écran]
+    O --> D[Dessiner depuis le joueur]
+    D --> N[Vérifier ou ajuster le numéro d'étape]
+    N --> L
+    L -- Non --> V[Relire l'ardoise]
+    V --> X[Enregistrer dans la bibliothèque ou exporter]
+    X --> E([Fin])
+```
+
+### 8.6 Cas d'usage
+
+```mermaid
+flowchart LR
+    Coach((Coach))
+    Coach --- UC1[Placer des joueurs]
+    Coach --- UC2[Placer une 2e équipe]
+    Coach --- UC3[Dessiner un déplacement]
+    Coach --- UC4[Numéroter une action]
+    Coach --- UC5[Dessiner une passe]
+    Coach --- UC6[Poser un écran]
+    Coach --- UC7[Annuler / rétablir]
+    Coach --- UC8[Enregistrer un système dans la bibliothèque]
+    Coach --- UC11[Retrouver et revoir un système enregistré]
+    Coach --- UC9[Exporter PNG / JSON]
+    Coach --- UC10[Lire le schéma animé]
+    UC10 -. utilise .-> UC4
+    UC11 -. inclut .-> UC10
+    UC3 -. inclut .-> UC4
+    UC5 -. inclut .-> UC4
+    UC6 -. inclut .-> UC4
+```
+
+### 8.7 Lecture animée : modèle et construction de la timeline
+
+La timeline est une **structure pure et dérivée** : `buildTimeline(play, options)` la calcule une fois au lancement de la lecture (et à chaque modification du `Play`), puis `sample(timeline, t)` renvoie les positions à l'instant `t` sans effet de bord.
+
+```ts
+export interface PlaybackOptions {
+  baseSpeed: number; // mètres par seconde (les longueurs sont mesurées en mètres)
+  minPhaseA: number; // durée mini d'une phase A, en s
+  maxPhaseA: number; // durée maxi d'une phase A, en s
+  passDuration: number; // durée d'une passe, en s
+  pauseBetweenSteps: number; // temps mort entre deux étapes, en s
+  easing: boolean; // smoothstep sur chaque courbe, désactivé par défaut
+}
+
+export interface PlayerSegment {
+  step: number;
+  actionId: string;
+  tStart: number; // secondes depuis le début de la lecture
+  tEnd: number;
+  path: Point[];
+  cumLengths: number[]; // longueurs d'arc cumulées en mètres, cumLengths[0] = 0
+}
+
+export interface BallSegment {
+  kind: 'carried' | 'flight';
+  holderId?: string; // si carried
+  fromId?: string; // si flight
+  toId?: string; // si flight
+  tStart: number;
+  tEnd: number;
+}
+
+export interface Timeline {
+  duration: number;
+  stepBounds: { step: number; tStart: number; phaseAEnd: number; tEnd: number }[];
+  players: Record<string, PlayerSegment[]>;
+  ball: BallSegment[];
+  easing: boolean;
+  issue: PossessionIssue | null; // règle 24 : la timeline s'arrête avant cette étape
+}
+
+export function buildTimeline(play: Play, opts: PlaybackOptions): Timeline;
+export function sample(
+  tl: Timeline,
+  play: Play,
+  t: number,
+): {
+  players: Record<string, Point>;
+  ball: Point | null;
+  holderId: string | null; // null pendant une passe
+};
+export function cursorAt(tl: Timeline, t: number): { step: number; phase: 'A' | 'B' | 'done'; index: number } | null;
+```
+
+Valeurs par défaut (`DEFAULT_PLAYBACK_OPTIONS`) : `baseSpeed = 5` m/s, `minPhaseA = 0.8`, `maxPhaseA = 3.0`, `passDuration = 0.5`, `pauseBetweenSteps = 0.25`, `easing = false`. Les longueurs sont mesurées **en mètres** (`court.ts`) et non en coordonnées normalisées : sur le terrain complet (28 x 15), le repère normalisé n'est pas isotrope et la vitesse varierait selon la direction. 5 m/s correspond à peu près aux 0,35 unité normalisée par seconde prévues au départ sur le demi-terrain.
+
+```mermaid
+flowchart TD
+    A[buildTimeline play, options] --> B[Trier les actions par étape]
+    B --> C[Pour chaque étape n]
+    C --> D[Phase A : calculer la longueur de chaque courbe move, dribble, écran]
+    D --> E[Durée A = clamp de max longueur / baseSpeed entre minPhaseA et maxPhaseA]
+    E --> F[Créer un PlayerSegment par action sur la fenêtre tStart à tStart + durée A]
+    F --> G{Des passes à l'étape n ?}
+    G -- Oui --> H[Phase B : positions d'arrivée de chaque joueur]
+    H --> I[Créer un BallSegment flight de durée passDuration par passe]
+    G -- Non --> J[Le porteur garde la balle : BallSegment carried]
+    I --> K[Mettre à jour le porteur courant via possession.ts]
+    J --> K
+    K --> L[Ajouter pauseBetweenSteps puis étape suivante]
+    L --> C
+    C -- Plus d'étape --> M[Timeline complète avec duration totale]
+```
+
+### 8.8 Diagramme de séquence : lancer la lecture
+
+```mermaid
+sequenceDiagram
+    actor Coach
+    participant Ctrl as PlaybackControls
+    participant PbStore as playbackStore
+    participant PlayStore as playStore
+    participant TL as timeline.ts
+    participant Eng as engine (rAF)
+    participant Board as Board (SVG)
+
+    Coach->>Ctrl: clic sur Lecture
+    Ctrl->>PbStore: start()
+    PbStore->>PlayStore: getPlay()
+    PlayStore-->>PbStore: Play
+    PbStore->>TL: buildTimeline(play, options)
+    TL-->>PbStore: Timeline
+    alt timeline vide (incohérence dès l'étape 1, ou aucune action)
+        PbStore-->>Coach: message, reste en édition
+    end
+    PbStore->>PbStore: état = playing (paused si prefers-reduced-motion), désactive l'édition
+    Board->>Eng: registerFrameRenderer(rendu des jetons et de la balle)
+    PbStore->>Eng: start(t, durée, vitesse)
+
+    loop à chaque frame requestAnimationFrame
+        Eng->>Eng: t = t + min(dt, 50 ms) x vitesse
+        Eng->>Board: renderFrame(t)
+        Board->>TL: sample(timeline, play, t)
+        TL-->>Board: positions des joueurs + position de la balle
+        Board->>Board: transform des jetons modifié dans le DOM (sans re-render React)
+        Eng->>PbStore: étape / phase si elles changent, t toutes les 80 ms (curseur)
+    end
+
+    alt t atteint la durée totale
+        Eng->>PbStore: onEnded()
+        alt la timeline signale une incohérence (règle 24)
+            PbStore-->>Coach: "Lecture interrompue avant l'étape n : ..."
+            PbStore->>PbStore: état = idle (retour en édition)
+        else
+            PbStore->>PbStore: état = ended
+            PbStore-->>Ctrl: affiche Rejouer
+        end
+    else le coach clique sur Pause
+        Coach->>Ctrl: Pause
+        Ctrl->>PbStore: pause()
+        PbStore->>Eng: stop() en conservant t
+    else le coach déplace le curseur
+        Coach->>Ctrl: seek(t')
+        Ctrl->>PbStore: seek(t')
+        PbStore->>Eng: start(t') si en lecture, sinon stop()
+        PbStore->>Board: renderFrame(t')
+    end
+```
+
+### 8.9 Diagramme d'états : lecture
+
+```mermaid
+stateDiagram-v2
+    [*] --> Edition
+    Edition --> Playing : Lecture (timeline construite)
+    Playing --> Paused : Pause
+    Paused --> Playing : Reprendre
+    Playing --> Ended : t atteint la durée totale
+    Ended --> Playing : Rejouer (t remis à 0)
+    Paused --> Paused : seek, étape précédente, étape suivante
+    Playing --> Playing : changement de vitesse
+    Playing --> Edition : Stop
+    Paused --> Edition : Stop
+    Ended --> Edition : Stop
+    Playing --> Edition : erreur de cohérence (message affiché)
+```
+
+L'état `Edition` est celui de la section 8.4 (outils de dessin actifs). Dans tous les autres états, les outils de dessin sont **désactivés**.
+
+### 8.10 Diagramme de séquence : enregistrer puis revoir un système
+
+```mermaid
+sequenceDiagram
+    actor Coach
+    participant UI as Toolbar / LibraryPanel
+    participant Cmd as libraryCommands
+    participant Dlg as dialogStore
+    participant LibStore as libraryStore
+    participant PlayStore as playStore
+    participant Lib as library.ts
+    participant Serial as serialization.ts
+    participant LS as localStorage
+    participant PbStore as playbackStore
+
+    Coach->>UI: Enregistrer (ou Ctrl+S)
+    UI->>Cmd: saveCurrent()
+    alt système ouvert (openId = play.id)
+        Cmd->>Lib: save(play, updatedAt rafraîchi), même id
+    else ardoise jamais enregistrée
+        Cmd->>Dlg: titre ? (obligatoire, redemandé s'il est vide)
+        Dlg-->>Cmd: "Horns"
+        Cmd->>Lib: save(copyAs(play, nouvel id, "Horns"))
+    end
+    Lib->>Serial: toJSON(play) (forme canonique)
+    Lib->>LS: setItem(basket-board:play:id) puis index
+    alt stockage plein
+        LS-->>Cmd: StorageQuotaError
+        Cmd-->>Coach: message clair, rien n'est marqué enregistré
+    else
+        Cmd->>PlayStore: setMeta(id, titre, dates) sur tout l'historique
+        Cmd->>LibStore: markOpen(id, play) : baseline = contentKey, plus de point "modifié"
+        Cmd-->>Coach: "« Horns » enregistré" (ou titre en double signalé)
+    end
+
+    Note over Coach,PbStore: Plus tard (autre session : le brouillon a été restauré au démarrage)
+
+    Coach->>UI: Bibliothèque, tape "horns"
+    UI->>LibStore: setQuery("horns")
+    LibStore-->>UI: systèmes correspondants (titre, date, miniature recalculée)
+    Coach->>UI: Revoir sur "Horns"
+    UI->>Cmd: openSystem(id, review = true)
+
+    alt modifications non enregistrées
+        Cmd->>Dlg: enregistrer / abandonner / annuler
+        Dlg-->>Cmd: choix (annuler : on s'arrête là)
+    end
+
+    Cmd->>Lib: get(id)
+    Lib->>LS: getItem(basket-board:play:id)
+    LS-->>Lib: JSON
+    Lib->>Serial: fromJSON(json) avec migration si besoin
+    alt JSON invalide ou version inconnue
+        Serial-->>Lib: erreur
+        Lib-->>UI: entrée signalée comme illisible (les autres restent utilisables)
+    else JSON valide
+        Serial-->>Lib: Play
+        Lib-->>Cmd: Play
+        Cmd->>PlayStore: load(play), historique vidé
+        Cmd->>LibStore: markOpen(id, play)
+        Cmd->>PbStore: start() : lecture seule, rien n'est réécrit
+    end
+```
+
+---
+
+## 9. Détails d'implémentation importants
+
+### Tracé à main levée
+
+- Échantillonner les points à chaque `pointermove`, ignorer ceux à moins de ~2 px du précédent.
+- Au relâchement : **simplifier** (Ramer-Douglas-Peucker, tolérance paramétrable) puis **lisser**. Stocker le résultat en coordonnées normalisées.
+- La flèche d'extrémité est orientée selon la tangente des derniers points, pas selon le dernier segment brut.
+- Utiliser `setPointerCapture` pour ne pas perdre le tracé si le doigt sort du joueur.
+- Désactiver `touch-action` par défaut sur le plateau (`touch-action: none`) pour éviter que le navigateur ne scrolle ou ne zoome pendant le dessin. Prévoir un geste ou un bouton dédié pour zoomer / déplacer la vue.
+
+### Raccrochage des courbes et jetons fantômes
+
+- Le premier point d'une courbe d'étape n est **toujours** la position du joueur à l'étape n - 1 (règle 10). `reanchorPaths` le recalcule après chaque opération qui déplace un joueur, ajoute, supprime ou renumérote une action. Les courbes restent donc reliées quand on bouge un joueur ou change un numéro.
+- Un joueur qui a déjà bougé affiche un **jeton fantôme** (pointillés) à sa dernière position. Avec un outil de dessin, appuyer sur le jeton ou sur son fantôme démarre un tracé depuis cette dernière position.
+- Pendant le dessin, les courbes existantes ne captent pas le pointeur (pour ne pas gêner l'appui sur un fantôme). On sélectionne une action par sa pastille, ou par sa courbe avec l'outil Sélection.
+- Un geste plus court que `MIN_STROKE_LENGTH` (0,8 m) n'est pas un tracé : c'est un tap, qui sélectionne le joueur.
+- Les points sont stockés arrondis à 1e-4 (coordonnées normalisées), ce qui garde le JSON compact.
+
+### Numéros d'étape
+
+- Après une création, la nouvelle action est sélectionnée : le panneau latéral permet d'ajuster son étape (1 à maxStep + 1) ou de la supprimer.
+- En cas de conflit (règle 5), l'action est placée à la première étape libre pour ce joueur et un message l'indique.
+- La normalisation (règle 13) est **automatique** après chaque suppression ou renumérotation, et annulable par Ctrl+Z (décision 16).
+
+### Dribble
+
+- Le trait ondulé est **calculé au rendu** à partir de `path` (oscillation perpendiculaire à la tangente). On ne stocke pas le zigzag. Le nombre de demi-ondes est entier et la fin de la courbe reste droite pour poser la flèche.
+- Il n'y a pas d'outil Dribble (décision 19). `syncDribbles` (dans `play.ts`, appelé par chaque opération qui change la possession ou les étapes) requalifie chaque `move` / `dribble` selon le porteur au début de son étape. Supprimer la passe vers SG transforme donc son dribble suivant en simple déplacement, et Ctrl+Z le rétablit.
+
+### Passe
+
+- La ligne pointillée relie la position du porteur et celle du receveur **à l'étape de la passe** (règle 9 et 10). Si l'un des deux bouge pendant l'étape, utiliser les positions d'arrivée (`passEndpoints`). Elle est raccourcie du rayon des jetons aux deux bouts.
+- Une passe est une ligne **droite** par défaut. La courbure manuelle n'est pas au MVP.
+- Deux gestes (voir 8.3) : glisser du porteur au receveur, ou toucher l'un puis l'autre. Le joueur sous le doigt au relâchement est trouvé par `elementsFromPoint` (jeton ou fantôme).
+- En cas de passe déjà présente à l'étape visée (règle 17), la passe est placée à l'étape suivante libre et un message l'indique.
+
+### Écran
+
+- La barre perpendiculaire est dessinée à l'extrémité du `path`, orientée perpendiculairement à la tangente finale.
+- Le poseur reste à l'emplacement de son écran (règle 10, décision 17) : sa courbe suivante part de là.
+- À la création, la cible est **devinée** : le joueur (hors poseur) le plus proche de l'extrémité au début de l'étape, à moins de 1,6 m. Le panneau de l'action permet de la changer ou de la retirer.
+- Si `targetPlayerId` est défini, afficher un lien discret (pointillé fin) vers la cible.
+
+### Balle et possession
+
+- Le porteur initial se désigne depuis le panneau du joueur sélectionné (« Donner la balle »), réservé aux attaquants (règle 6).
+- Le ballon plein est accroché au porteur initial. Un ballon **estompé** marque le porteur à la fin de l'ardoise (sur son fantôme s'il a bougé), pour savoir qui peut dribbler ou passer ensuite.
+- `possession.ts` expose `holderAt(play, step)` (porteur après les passes des étapes <= step), `holderAtStart(play, step)` (porteur pendant la phase A), `finalHolder` et `possessionIssues(play)`. La chaîne part de `initialBallHolderId` puis applique les passes triées par étape.
+- **Ajouter** ou **renuméroter** une action qui créerait une incohérence est refusé (`newPossessionIssue` compare l'ardoise avant et après). En revanche **supprimer** une passe ou un joueur, ou changer le porteur initial, reste possible : les actions devenues incohérentes ne sont pas supprimées en cascade, elles sont **signalées** (trait et pastille en couleur d'alerte, liste « À corriger » dans le panneau des étapes, message). Rien n'est ignoré silencieusement (règle 24).
+
+### Lecture animée
+
+- **Interpolation sur longueur d'arc** : pour chaque courbe, précalculer les longueurs cumulées (`arcLength.ts`). À l'instant `t` d'un segment, `u = (t - tStart) / (tEnd - tStart)`, on cherche la distance `u x longueurTotale` par recherche binaire dans `cumLengths`, puis on interpole linéairement entre les deux points voisins. C'est ce qui garantit une vitesse **constante** le long de la courbe malgré un échantillonnage irrégulier.
+- **Easing** : léger ease-in-out (ex: `smoothstep`) sur `u`, activable. Désactivé par défaut pour garder une lecture lisible.
+- **Horloge** : utiliser le timestamp fourni par `requestAnimationFrame`, pas `Date.now()`. Calculer `dt` entre deux frames et le plafonner (ex: 50 ms) pour éviter un saut quand l'onglet revient au premier plan.
+- **Performance** : pendant la lecture, ne **pas** passer par le store React à chaque frame. Garder des `ref` vers les éléments SVG des jetons et de la balle et modifier leur `transform` directement dans la boucle. Le store de lecture ne notifie que les changements d'état (play, pause, fin) et un `t` rafraîchi à fréquence réduite pour le curseur.
+- **Rendu des courbes pendant la lecture** : afficher les courbes de l'étape en cours en pleine opacité, celles déjà jouées estompées, celles à venir en pointillé léger. Option pour les masquer.
+- **Étape précédente / suivante** : `seek` au début de la fenêtre de l'étape cible (`stepBounds`). "Étape précédente" revient d'abord au début de l'étape en cours si on y est depuis plus de 0,3 s (comme un lecteur multimédia).
+- **Écrans** (règle 22) : pendant la phase A de l'étape en cours, la barre de l'écran est masquée ; elle apparaît quand la courbe du poseur est finie.
+- **Incohérence** (règle 24) : `buildTimeline` s'arrête juste avant l'étape de la première incohérence de possession. La lecture joue les étapes valides puis s'interrompt avec un message et revient en édition. Si l'étape 1 est déjà incohérente, la lecture ne démarre pas.
+- **Lecture seule** (règle 23) : outils, annuler / rétablir, terrain et "Effacer tout" désactivés ; panneau latéral `inert` ; seul Échap reste actif au clavier (il quitte la lecture). Les jetons fantômes et le ballon statique sont masqués, un ballon de lecture suit le porteur.
+- **Contrôles** (`PlaybackControls`, sous le plateau) : en édition, Lecture et vitesse ; en lecture, retour au début, étape précédente, lecture / pause / rejouer, étape suivante, curseur de progression, "Étape n / N", vitesse (0,5x, 1x, 2x), bouton "Courbes" (décision 13) et "Quitter la lecture".
+- **Chevauchement des jetons** : aucune détection de collision, c'est un schéma tactique, pas une simulation.
+- **Accessibilité** : respecter `prefers-reduced-motion` : la lecture démarre en pause et le bouton principal devient « Avancer d'une étape », qui saute à la fin de l'étape suivante sans animation.
+- **Aucune mutation** : l'état de lecture ne réécrit jamais `Player.start`. Quitter la lecture efface simplement les transformations appliquées aux jetons.
+
+### Coordonnées et rendu du terrain
+- Le `viewBox` du SVG est exprimé **en mètres** (demi-terrain 15 x 14, terrain complet 28 x 15, plus 1 m de marge). Le navigateur gère l'échelle en pixels, et `coords.ts` convertit normalisé <-> mètres. La conversion écran -> SVG passe par `getScreenCTM()`.
+- Le tracé FIBA est défini une seule fois pour une moitié (repère largeur x profondeur, panier en haut). Le terrain complet pose deux moitiés avec des transformations SVG (quart de tour).
+- Changer de terrain convertit les coordonnées : le demi-terrain est la moitié gauche du terrain complet (`full.x = half.y / 2`, `full.y = 1 - half.x`). Passer en demi-terrain ramène sur la ligne médiane ce qui est dans l'autre moitié, après confirmation.
+
+### Placement des joueurs
+- Deux gestes équivalents : glisser un poste de la palette sur le terrain, ou **toucher** un poste (il est "armé") puis toucher le terrain. Le second est plus fiable au doigt.
+- Pendant le glisser d'un jeton, la position d'aperçu est un état **local** au jeton. Le store n'est écrit qu'au relâchement.
+- Le choix d'affichage des joueurs (« Postes » ou « Croix », décision 2) est en tête de la palette. En mode Croix, les postes de la palette sont eux aussi des croix colorées, avec le poste écrit en petit dessous (il faut savoir quel poste on pose, règle 1).
+- Supprimer un joueur (règle 12) supprime les actions dont il est l'acteur ou le receveur. Un écran qui le **ciblait** est conservé, seule la cible est retirée (elle est optionnelle, règle 11).
+
+### Undo / redo
+
+- Historique par **snapshots immuables** du `Play` (suffisant à cette échelle). Limiter la profondeur (ex: 100).
+
+### Persistance
+
+- `schemaVersion` obligatoire dans le JSON. Toute évolution du modèle ajoute une migration dans `serialization.ts`.
+- Clé de stockage local préfixée (`basket-board:`).
+
+### Bibliothèque de systèmes
+
+- Disposition des clés :
+  - `basket-board:index` : tableau de `PlaySummary` (`id`, `title`, `court`, `updatedAt`, `createdAt`), pour lister sans désérialiser chaque système.
+  - `basket-board:play:<id>` : le `Play` complet sérialisé.
+  - `basket-board:draft` : brouillon courant, sauvegardé automatiquement (debounce ~1 s) pour survivre à un rechargement. Le brouillon retient aussi l'`id` du système ouvert, s'il y en a un.
+- L'index est **reconstructible** à partir des clés `basket-board:play:*` si il est absent ou corrompu.
+- `library.ts` est une API pure côté appelant (`list`, `get`, `save`, `saveAs`, `duplicate`, `rename`, `remove`) au-dessus d'un adaptateur de stockage injectable, pour pouvoir passer à IndexedDB ou à une API serveur sans toucher au reste.
+- Gérer l'erreur de quota (`QuotaExceededError`) avec un message clair, jamais d'échec silencieux.
+- La miniature est **rendue à la volée** à partir du `Play` (même code de rendu du terrain, sans interaction). On ne stocke pas d'image.
+- Tri par défaut : date de modification décroissante. Recherche insensible à la casse et aux accents sur le titre.
+- **Forme canonique** : `toJSON` et `fromJSON` écrivent les champs toujours dans le même ordre. Un export puis un réimport redonnent le même texte, octet pour octet.
+- **État "modifié"** (règle 29) : `contentKey(play)` (joueurs, actions, porteur et terrain, sans id, titre ni dates) est comparé à la `baseline` enregistrée. Une ardoise jamais enregistrée est "modifiée" dès qu'elle contient un joueur. La barre d'outils affiche le titre et un point orange.
+- **Brouillon** : il retient aussi la `baseline`, pour retrouver l'état "modifié" après un rechargement. Il est écrit 1 s après la dernière modification, et immédiatement quand la page est masquée (`pagehide`, `visibilitychange`). La préférence d'affichage (postes / croix) est enregistrée à part (`basket-board:prefs`).
+- **Enregistrer** met à jour le système ouvert ; sans système ouvert, on demande un titre (« Enregistrer sous », nouvel id). **Dupliquer** crée « Titre (copie) » sans changer l'ardoise ouverte. **Supprimer** le système ouvert laisse l'ardoise en place comme brouillon non enregistré.
+- **Import JSON** : le fichier est validé (`fromJSON`), puis chargé comme brouillon **non enregistré** : il n'entre dans la bibliothèque qu'au prochain « Enregistrer », sous un nouvel id. **Export PNG** : copie du SVG avec les styles calculés recopiés en ligne, à 64 px par mètre, la sélection en cours retirée.
+- Les confirmations à trois choix (enregistrer / abandonner / annuler) passent par `dialogStore` et `Dialog.tsx`, pas par `window.confirm`.
+- Si le stockage du navigateur est indisponible, l'application fonctionne sans persistance (stockage en mémoire).
+
+```ts
+export interface PlaySummary {
+  id: string;
+  title: string;
+  court: Play['court'];
+  createdAt: string;
+  updatedAt: string;
+}
+```
+
+---
+
+## 10. Accessibilité, ergonomie, performance
+
+- Cibles tactiles >= 44 px pour les jetons de joueurs et boutons.
+- Contraste suffisant entre équipes, ne pas reposer **uniquement** sur la couleur : les initiales de poste et le style de bordure doivent aussi distinguer les équipes. Exception assumée : l'affichage "Croix" (décision 2), choisi explicitement par le coach, ne distingue les équipes que par la couleur. Ce n'est jamais l'affichage par défaut, et le nom accessible de chaque jeton garde l'équipe et le poste.
+- Raccourcis clavier sur desktop : `Ctrl+Z`, `Ctrl+Shift+Z`, `Ctrl+S` (enregistrer), `Suppr`, `Échap`.
+- Interface utilisable en paysage et en portrait sur tablette.
+- Viser 60 fps pendant le tracé, aucun re-rendu global du plateau à chaque `pointermove` (isoler l'aperçu du tracé en cours).
+
+---
+
+## 11. Conventions de code
+
+- TypeScript `strict: true`, pas de `any` sans commentaire justifié.
+- Fonctions du domaine **pures**, sans effet de bord, faciles à tester.
+- Noms de code en **anglais** (`Player`, `commitAction`), texte d'interface en **français** via i18n (pas de chaîne en dur dans les composants).
+- Un composant par fichier, composants courts, pas de logique métier dedans.
+- Commits suivant **Conventional Commits** (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`).
+- Toute règle de la section 4 doit avoir **au moins un test unitaire**, y compris les règles de lecture (15 à 24). Tests clés pour `timeline.ts` : durée totale, étapes partagées synchronisées, vitesse constante sur longueur d'arc, position finale égale au dernier point de la courbe, changement de porteur après une passe, `sample` pur (même `t`, même résultat).
+
+### Commandes (à ajuster si la config change)
+
+```bash
+npm install          # installation
+npm run dev          # serveur de dev Vite
+npm run build        # build de production
+npm run test         # tests unitaires (Vitest)
+npm run test:e2e     # tests E2E (Playwright, projets "desktop" et "tablette" tactile)
+npm run typecheck    # vérification TypeScript
+npm run lint         # ESLint
+npm run format       # Prettier
+```
+
+---
+
+## 12. Décisions ouvertes (à trancher avant ou pendant M1)
+
+| # | Question | Option par défaut |
+|---|---|---|
+| 1 | Orientation du demi-terrain : panier en haut ou en bas ? | Panier en haut |
+| 2 | Style défense : cercles colorés ou symbole X ? | **Tranché** : cercles avec initiales par défaut ; option d'affichage "Croix" (réglage d'interface, hors modèle) où **tous** les joueurs sont des croix, bleues en attaque et rouges en défense |
+| 3 | Un défenseur est-il rattaché à un attaquant (marquage) ? | Non au MVP, deux équipes indépendantes |
+| 4 | Un joueur peut-il avoir plusieurs actions de même type à des étapes différentes ? | Oui |
+| 5 | La passe peut-elle être courbe ? | Non au MVP |
+| 6 | Un joueur peut-il se déplacer **et** poser un écran à la même étape ? | Non |
+| 7 | CSS Modules ou Tailwind ? | CSS Modules |
+| 8 | Terrain NBA en plus de FIBA ? | Plus tard |
+| 9 | Dans une étape, les joueurs arrivent-ils **tous en même temps** (synchronisé) ou chacun à vitesse constante identique (une courbe courte finit plus tôt) ? | **Tranché (M4)** : synchronisé |
+| 10 | La passe a-t-elle lieu après les déplacements de l'étape (phase B) ou pendant ? | **Tranché (M4)** : après (phase B) |
+| 11 | La lecture revient-elle aux positions initiales à la fin, ou reste-t-elle sur la position finale ? | **Tranché (M4)** : reste sur la position finale, bouton Rejouer |
+| 12 | Vitesse de base uniforme ou différente pour dribble et déplacement sans balle ? | **Tranché (M4)** : uniforme au MVP (5 m/s) |
+| 13 | Afficher les courbes pendant la lecture (estompées) ou les masquer ? | **Tranché (M4)** : étape en cours nette, jouées estompées, à venir en pointillé ; bouton "Courbes" pour masquer |
+| 14 | Bibliothèque : enregistrement automatique de chaque système ou explicite ? | **Tranché (M5)** : brouillon auto, entrée dans la bibliothèque par enregistrement explicite |
+| 15 | Stockage de la bibliothèque : localStorage ou IndexedDB ? | **Tranché (M5)** : localStorage derrière un adaptateur `KeyValueStorage` (IndexedDB si la taille pose problème) |
+| 16 | Normalisation des étapes (règle 13) : proposée ou automatique ? | **Tranché** : automatique, annulable par Ctrl+Z |
+| 17 | La courbe d'un écran déplace-t-elle le poseur pour la suite ? | **Tranché** : oui, le poseur reste à l'emplacement de l'écran (règle 10) |
+| 18 | Supprimer un joueur ciblé par un écran : supprimer l'écran ou retirer la cible ? | **Tranché** : l'écran est gardé, seule la cible est retirée |
+| 19 | Outil Dribble séparé ou dribble déduit ? | **Tranché** : pas d'outil Dribble ; un déplacement du porteur est un dribble, recalculé après chaque modification (règle 7) |
+
+Si une de ces décisions bloque un développement, **demande** au lieu de choisir silencieusement.
+
+---
+
+## 13. Roadmap par jalons
+
+| Jalon | Contenu | Critère de réussite |
+|---|---|---|
+| **M1 : Terrain et joueurs** | Projet Vite + TS, tracé du terrain FIBA (demi / complet), palette, placement et déplacement de joueurs, 2 équipes | On place 5 + 5 joueurs avec les bonnes initiales, sans chevauchement de poste dans une équipe |
+| **M2 : Tracés numérotés** | Dessin à main levée, lissage, outil déplacement, pastilles d'étape, étapes partagées, undo / redo | Deux courbes de joueurs différents partagent le numéro 2, une troisième est numérotée 3 |
+| **M3 : Balle, passes, écrans, dribble** | Porteur initial, passes avec possession, dribble ondulé, écrans avec barre | Une séquence passe + écran + dribble est lisible et cohérente |
+| **M4 : Lecture animée** | `timeline.ts`, `arcLength.ts`, moteur rAF, contrôles (lecture, pause, curseur, vitesse, étape +/-), balle qui suit le porteur et vole pendant les passes | Une ardoise de 4 étapes se rejoue : les jetons suivent exactement leurs courbes, les actions d'une même étape arrivent ensemble, la balle change de porteur à la bonne étape |
+| **M5 : Persistance, bibliothèque et export** | Brouillon auto, bibliothèque de systèmes (enregistrer, lister, rechercher, rouvrir, revoir, dupliquer, renommer, supprimer), JSON import / export, PNG | Trois systèmes enregistrés survivent à un rechargement de la page, chacun se rouvre à l'identique et se rejoue de la même façon ; une ardoise exportée puis réimportée est identique |
+| **M6 : Playbook, PDF et export vidéo / GIF** | Plusieurs ardoises, export PDF, export de la lecture | Un playbook de 10 ardoises s'exporte en un PDF |
+| **M7 : PWA et partage** | Hors ligne, installation, lien de partage | Utilisable sans réseau sur tablette |
+
+---
+
+## 14. Façon de travailler avec Claude Code sur ce projet
+
+1. **Lis ce fichier** puis annonce en une phrase ce que tu vas faire.
+2. **Travaille par petits incréments** (un jalon, puis un sous-jalon). Ne démarre pas M3 tant que M2 n'est pas validé.
+3. **Écris les tests du domaine en premier** pour toute règle de la section 4.
+4. **Ne modifie pas le modèle de données** (section 7) sans mettre à jour ce fichier **et** `serialization.ts` (avec migration).
+5. **Mets à jour les diagrammes** de ce fichier quand le comportement change, en particulier le diagramme de séquence (8.1) et le diagramme de classes (7.3).
+6. Si une demande contredit une règle de la section 4 ou une décision de la section 12, **signale la contradiction** avant d'implémenter.
+7. Ne rajoute pas de dépendance lourde sans la justifier.
+8. Après chaque changement : `npm run lint && npm run test`. Vérifie le rendu **au doigt / stylet** (ou en émulation tactile) pour tout ce qui touche au dessin.
+
+### Définition de "terminé" pour une fonctionnalité
+
+- Les règles métier concernées sont testées.
+- Le comportement tactile est vérifié.
+- Les diagrammes de ce fichier sont à jour.
+- Lint et tests passent.

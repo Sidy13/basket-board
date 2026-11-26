@@ -1,0 +1,55 @@
+:root {
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text: #17202b;
+  --text-muted: #5b6673;
+  --surface: #ffffff;
+  --backdrop: #e9edf1;
+  --border: #d7dde3;
+  --chrome: #1f2a37;
+  --chrome-text: #f4f6f8;
+  --accent: #f59e0b;
+  --accent-strong: #d97706;
+  --danger: #c2410c;
+
+  --court-floor: #efe0c2;
+  --court-line: #23303f;
+  --rim: #e4572e;
+
+  --offense: #1d4ed8;
+  --offense-dark: #1e3a8a;
+  --defense: #dc2626;
+  --defense-fill: #ffffff;
+  --ball: #f97316;
+  --ball-seam: #7c2d12;
+  --warning: #b91c1c;
+
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--backdrop);
+  -webkit-tap-highlight-color: transparent;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overscroll-behavior: none;
+}
+
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

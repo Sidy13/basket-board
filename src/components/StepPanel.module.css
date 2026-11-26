@@ -1,0 +1,113 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.title {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.empty {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.action {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 2px solid var(--offense);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--offense-dark);
+  font: 700 0.85rem/1 var(--font);
+}
+.action.defense {
+  border-color: var(--defense);
+  color: var(--defense);
+}
+.action[aria-pressed='true'] {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: #fff;
+}
+.glyph {
+  margin-right: 5px;
+  font-weight: 400;
+  opacity: 0.75;
+}
+.action.invalid {
+  border-style: dashed;
+  border-color: var(--warning);
+  color: var(--warning);
+}
+.issues {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--warning);
+  border-radius: 10px;
+  background: #fef2f2;
+}
+.issuesTitle {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--warning);
+}
+.issueList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.issue {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: 500 0.82rem/1.3 var(--font);
+  text-align: left;
+}
+.issue:hover {
+  background: rgb(185 28 28 / 0.08);
+}

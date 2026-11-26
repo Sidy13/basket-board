@@ -1,0 +1,61 @@
+.token {
+  cursor: grab;
+  touch-action: none;
+}
+.dragging {
+  cursor: grabbing;
+}
+.hit {
+  fill: transparent;
+}
+.body {
+  stroke-width: 0.12;
+}
+.offense .body {
+  fill: var(--offense);
+  stroke: var(--offense-dark);
+}
+.defense .body {
+  fill: var(--defense-fill);
+  stroke: var(--defense);
+  stroke-width: 0.17;
+}
+.label {
+  font: 700 0.5px/1 var(--font);
+  text-anchor: middle;
+  dominant-baseline: central;
+  user-select: none;
+  pointer-events: none;
+}
+.offense .label {
+  fill: #fff;
+}
+.defense .label {
+  fill: var(--defense);
+}
+.ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.1;
+  stroke-dasharray: 0.25 0.15;
+}
+.dragging .body {
+  filter: drop-shadow(0 0.15px 0.2px rgb(0 0 0 / 0.35));
+}
+.drawing {
+  cursor: crosshair;
+}
+.cross {
+  fill: none;
+  stroke-width: 0.2;
+  stroke-linecap: round;
+}
+.offense .cross {
+  stroke: var(--offense);
+}
+.defense .cross {
+  stroke: var(--defense);
+}
+.dragging .cross {
+  filter: drop-shadow(0 0.15px 0.2px rgb(0 0 0 / 0.35));
+}

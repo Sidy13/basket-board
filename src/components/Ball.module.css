@@ -1,0 +1,16 @@
+.ball {
+  pointer-events: none;
+}
+.body {
+  fill: var(--ball);
+  stroke: var(--ball-seam);
+  stroke-width: 0.05;
+}
+.seam {
+  fill: none;
+  stroke: var(--ball-seam);
+  stroke-width: 0.035;
+}
+.faded {
+  opacity: 0.55;
+}

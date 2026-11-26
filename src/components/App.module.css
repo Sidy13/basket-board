@@ -1,0 +1,59 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 300px 1fr;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+.locked {
+  opacity: 0.5;
+}
+.sep {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.boardCol {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.boardWrap {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  background: var(--backdrop);
+}
+
+/* Tablette en portrait : le terrain en haut, les panneaux dessous. */
+@media (max-aspect-ratio: 1/1) {
+  .main {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+  }
+  .side {
+    order: 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-right: 0;
+    border-top: 1px solid var(--border);
+    max-height: 42dvh;
+  }
+  .sep {
+    display: none;
+  }
+}
