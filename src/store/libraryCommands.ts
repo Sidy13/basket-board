@@ -9,6 +9,7 @@ import { loadDraft, loadPrefs, saveDraft, savePrefs } from '../persistence/draft
 import { exportJson, exportPng, readJsonFile } from '../persistence/exporters';
 import { copyAs, normalizeTitle, renamed } from '../persistence/library';
 import { StorageQuotaError } from '../persistence/localStorage';
+import { requestPersistentStorage } from '../pwa/register';
 import { boardSvg } from '../rendering/boardHandle';
 import { openDialog } from './dialogStore';
 import { isDirty, library, playbookStore, storage, useLibraryStore } from './libraryStore';
@@ -53,6 +54,7 @@ function persist(play: Play, current: boolean): boolean {
     reportStorageError(e);
     return false;
   }
+  requestPersistentStorage();
   const lib = useLibraryStore.getState();
   if (current) {
     usePlayStore.getState().setMeta({
@@ -93,7 +95,7 @@ export async function saveCurrent(): Promise<boolean> {
 }
 
 /** Règle 29 : avant de quitter une ardoise modifiée, enregistrer / abandonner / annuler. */
-async function confirmLeave(): Promise<boolean> {
+export async function confirmLeave(): Promise<boolean> {
   const { baseline } = useLibraryStore.getState();
   if (!isDirty(usePlayStore.getState().play, baseline)) return true;
   const r = await openDialog({
@@ -109,7 +111,7 @@ async function confirmLeave(): Promise<boolean> {
   return r.choice === 'discard';
 }
 
-function loadIntoBoard(play: Play, openId: string | null): void {
+export function loadIntoBoard(play: Play, openId: string | null): void {
   usePlaybackStore.getState().stop();
   usePlayStore.getState().load(play);
   const ui = useUiStore.getState();

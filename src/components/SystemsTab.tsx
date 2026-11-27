@@ -13,6 +13,7 @@ import {
   renameSystem,
   saveAs,
 } from '../store/libraryCommands';
+import { shareCurrent } from '../store/shareCommands';
 import { t } from '../i18n';
 import { PlayThumbnail } from './PlayThumbnail';
 import styles from './LibraryPanel.module.css';
@@ -60,6 +61,9 @@ export function SystemsTab() {
         </button>
         <button type="button" className={styles.tool} onClick={() => void exportCurrentVideo()}>
           {t('library.exportVideo')}
+        </button>
+        <button type="button" className={styles.tool} onClick={() => void shareCurrent()}>
+          {t('share.button')}
         </button>
         <input
           ref={fileInput}

@@ -45,6 +45,7 @@ Le coach (ou son staff) doit pouvoir, en quelques gestes :
 | Système | Synonyme coach d'une ardoise enregistrée (ex: "Horns", "Flex"). Dans le code, c'est un `Play`. |
 | Bibliothèque | Ensemble des systèmes enregistrés sur l'appareil. Permet de lister, rechercher, rouvrir, revoir (lecture), dupliquer, renommer et supprimer des systèmes. |
 | Playbook | Liste **ordonnée** de systèmes avec un titre (ex : « Attaque placée U15 »). Ne contient que des références : un système peut être dans plusieurs playbooks. S'exporte en un PDF (une page par système). |
+| Lien de partage | Adresse de l'application qui contient tout un système (compressé dans le fragment `#play=...`). L'ouvrir charge ce système comme brouillon non enregistré, sans compte ni serveur. |
 | Brouillon | Ardoise en cours d'édition. Elle est sauvegardée automatiquement pour ne rien perdre, mais n'entre dans la bibliothèque que par un enregistrement explicite. |
 
 ### Correspondance postes et numéros
@@ -98,12 +99,13 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 
 - Export de la lecture animée en vidéo (**livré en M6**, décision 22 ; GIF écarté).
 - Plusieurs ardoises regroupées en un "playbook" (**livré en M6** : playbooks ordonnés, décision 20).
-- Synchronisation de la bibliothèque entre appareils.
+- Synchronisation de la bibliothèque entre appareils (le lien de partage de M7 couvre l'envoi d'un système).
 - Export PDF multi-pages (**livré en M6** par l'impression du navigateur, décision 21).
-- Comptes utilisateurs et partage par lien.
+- Partage par lien (**livré en M7**, sans compte ni serveur : décision 23).
+- Comptes utilisateurs.
 - Annotations texte libres.
 - Terrain NBA en plus de FIBA.
-- PWA installable, mode hors ligne.
+- PWA installable, mode hors ligne (**livré en M7**, décision 24).
 
 ### 3.3 Hors périmètre (pour l'instant)
 
@@ -159,6 +161,11 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 33. Un système peut appartenir à plusieurs playbooks. Supprimer un système de la bibliothèque le **retire de tous les playbooks**, qui restent en place.
 34. Supprimer un playbook, ou en retirer un système, ne supprime **jamais** de système de la bibliothèque.
 35. L'ordre du playbook est l'**ordre des pages** du PDF exporté, précédées d'une couverture avec sommaire.
+
+### Règles du partage
+
+36. Un lien de partage contient **tout** le système (forme canonique de `toJSON`) : l'ouvrir redonne une ardoise **identique** (même contenu, même lecture), sans serveur. Il passe par les mêmes validations que l'import JSON (`fromJSON`) ; un lien abîmé, tronqué ou d'une version inconnue est **signalé** et ne modifie pas l'ardoise.
+37. Ouvrir un lien charge le système comme **brouillon non enregistré** : rien n'est écrit dans la bibliothèque sans « Enregistrer » (nouvel `id`, règle 25). Si l'ardoise courante a des modifications non enregistrées, la règle 29 s'applique. Le fragment est retiré de l'adresse une fois lu : recharger la page ne rouvre pas le lien.
 
 ---
 
@@ -224,6 +231,7 @@ basket-board/
 │   │   ├── exportCommands.ts  # Export PDF (impression) d'un playbook ou de l'ardoise, export vidéo de la lecture
 │   │   ├── printStore.ts      # Document à imprimer en cours
 │   │   ├── exportStore.ts     # Progression et annulation de l'export vidéo
+│   │   ├── shareCommands.ts   # Partager l'ardoise courante (copier / envoyer), ouvrir un lien reçu
 │   │   ├── commands.ts        # Enchaînements d'interface (confirmations, messages d'erreur)
 │   │   ├── strokeStore.ts     # Tracé en cours (aperçu isolé, redessiné à chaque pointermove)
 │   │   └── history.ts         # Undo / redo
@@ -265,16 +273,27 @@ basket-board/
 │   │   ├── StaticBoard.tsx    # Ardoise figée (mêmes composants que le plateau, sans interaction) pour l'impression
 │   │   ├── StepLegend.tsx     # Légende écrite des étapes (« G : dribble », « Passe G → SG »)
 │   │   ├── PrintView.tsx      # Document imprimable : couverture + sommaire, une page par système
-│   │   └── ExportProgress.tsx # Progression de l'export vidéo, avec Annuler
+│   │   ├── ExportProgress.tsx # Progression de l'export vidéo, avec Annuler
+│   │   └── AppStatus.tsx      # Barre d'outils : témoin « Hors ligne », bouton « Installer »
 │   ├── persistence/
 │   │   ├── localStorage.ts    # Adaptateur clé / valeur injectable (clés préfixées, erreur de quota), mémoire pour les tests
 │   │   ├── library.ts         # Bibliothèque : list, get, save, remove + copyAs / renamed, recherche, titres en double
 │   │   ├── draft.ts           # Brouillon courant et préférences d'affichage
 │   │   ├── playbooks.ts       # Playbooks enregistrés (basket-board:playbook:<id>)
 │   │   ├── video.ts           # Enregistrement vidéo : canvas + MediaRecorder (MP4 ou WebM)
+│   │   ├── share.ts           # Lien de partage : Play <-> fragment #play=z.<base64url(deflate-raw)>
 │   │   └── exporters.ts       # PNG, JSON, téléchargement
+│   ├── pwa/
+│   │   ├── pwaStore.ts        # Réseau (hors ligne), invitation à installer, aide iPad
+│   │   ├── register.ts        # Service worker (production), installation, stockage durable
+│   │   └── sw-template.js     # Service worker, complété au build (version, liste des fichiers)
 │   ├── i18n/
-│   └── main.tsx
+│   └── main.tsx               # Brouillon, PWA, rendu, puis lien de partage éventuel (#play=...)
+├── public/
+│   ├── manifest.webmanifest   # Nom, couleurs, icônes, affichage « standalone »
+│   └── icons/                 # icon.svg (source), PNG 192 / 512 / maskable / apple-touch-icon
+├── scripts/
+│   └── vite-pwa.ts            # Plugin Vite : génère dist/sw.js (liste des fichiers + version)
 ├── tests/
 │   ├── unit/
 │   └── e2e/
@@ -723,8 +742,10 @@ flowchart LR
     Coach --- UC11[Retrouver et revoir un système enregistré]
     Coach --- UC9[Exporter PNG / JSON]
     Coach --- UC10[Lire le schéma animé]
+    Coach --- UC12[Partager un système par lien]
     UC10 -. utilise .-> UC4
     UC11 -. inclut .-> UC10
+    UC12 -. inclut .-> UC8
     UC3 -. inclut .-> UC4
     UC5 -. inclut .-> UC4
     UC6 -. inclut .-> UC4
@@ -943,6 +964,44 @@ sequenceDiagram
     end
 ```
 
+### 8.11 Diagramme de séquence : partager un système par lien
+
+```mermaid
+sequenceDiagram
+    actor Coach
+    actor Assistant as Autre coach
+    participant Cmd as shareCommands
+    participant Share as share.ts
+    participant Serial as serialization.ts
+    participant Dlg as dialogStore
+    participant Lib as libraryCommands
+
+    Coach->>Cmd: Bibliothèque, Partager (lien)
+    alt ardoise vide
+        Cmd-->>Coach: message, rien à partager
+    else
+        Cmd->>Share: encodeShare(play)
+        Share->>Serial: toJSON(play) (forme canonique)
+        Share-->>Cmd: play=z.<deflate-raw en base64url>
+        Cmd->>Dlg: lien en lecture seule : Copier / Envoyer… / Fermer
+        Dlg-->>Coach: lien copié, ou feuille de partage du système (iPad)
+    end
+
+    Coach-->>Assistant: lien envoyé (message, mail...)
+    Assistant->>Cmd: ouvre le lien (au lancement ou hashchange)
+    Cmd->>Cmd: retire #play=... de l'adresse (replaceState)
+    Cmd->>Share: decodeShare(payload)
+    Share->>Serial: fromJSON (version, structure, invariants)
+    alt lien abîmé, tronqué ou version inconnue
+        Share-->>Cmd: erreur
+        Cmd-->>Assistant: message clair, ardoise inchangée (règle 36)
+    else valide
+        Cmd->>Lib: confirmLeave() (règle 29 si modifications non enregistrées)
+        Cmd->>Lib: loadIntoBoard(play, openId = null)
+        Cmd-->>Assistant: « Titre » ouvert depuis un lien (pas encore enregistré, règle 37)
+    end
+```
+
 ---
 
 ## 9. Détails d'implémentation importants
@@ -1057,6 +1116,18 @@ sequenceDiagram
 - **Export PDF de l'ardoise courante** : même mécanisme, une seule page, sans couverture.
 - **Vidéo** (décision 22) : `canvasFrame.drawFrame` redessine la lecture sur un canvas 2D (mêmes formes, `Path2D` sur les chemins SVG, couleurs lues dans les variables CSS, titre et « Étape n / N » en haut). `video.recordVideo` capture le canvas (`captureStream`) avec `MediaRecorder`, **en temps réel**, avec 0,6 s de pose avant et 1,2 s après. Le format est MP4 si le navigateur le produit (Safari, iPad), sinon WebM. L'export est refusé si l'ardoise est vide ou a des actions « À corriger ». Une fenêtre montre la progression et permet d'annuler.
 
+### PWA et partage (M7)
+
+- **Lien de partage** (règles 36 et 37, décision 23) : `share.encodeShare` compresse le JSON canonique avec `CompressionStream('deflate-raw')` et l'écrit en base64url dans le fragment `#play=z.<données>` (`j.` = JSON non compressé, si le navigateur n'a pas `CompressionStream`). Le fragment n'est jamais envoyé au serveur. Un système courant tient en 1 à 3 Ko ; au-delà de 8 000 caractères, la boîte de partage prévient que certaines messageries coupent les liens longs (repli : fichier JSON).
+- **Partager** (onglet Systèmes) : boîte avec le lien en lecture seule, « Copier le lien » (presse-papiers) et « Envoyer… » (`navigator.share`, feuille de partage de l'iPad) quand il existe. Fermer la feuille de partage n'est pas une erreur.
+- **Ouvrir un lien** : `main.tsx` appelle `openSharedLink()` après le premier rendu, et à chaque `hashchange` (lien collé dans un onglet déjà ouvert). Le lien est consommé avant le décodage.
+- **Service worker** (décision 24) : `scripts/vite-pwa.ts` (plugin Vite, build seulement) écrit `dist/sw.js` à partir de `src/pwa/sw-template.js`, avec la liste des fichiers produits et de `public/`, et une version = hash de leur contenu. Un cache unique `basket-board-<version>` : tout est mis en cache à l'installation (`skipWaiting`, `clients.claim`, anciens caches supprimés). Page : réseau d'abord (dernière version), cache si pas de réseau ou pas de réponse en 3 s. Fichiers : cache d'abord (`ignoreVary`, les scripts `crossorigin` envoient un en-tête `Origin`). Pas de service worker en `npm run dev`.
+- **Mise à jour** : une page déjà contrôlée qui change de service worker affiche « Nouvelle version installée : elle sera utilisée au prochain lancement ».
+- **Installation** : manifeste `public/manifest.webmanifest` (`display: standalone`, icônes 192 / 512 / maskable, `apple-touch-icon` pour l'iPad). Le bouton « Installer » de la barre d'outils apparaît quand le navigateur le propose (`beforeinstallprompt` : Chrome, Edge, Android) ; sur Safari iPad / iPhone hors écran d'accueil, il explique le geste « Partager → Sur l'écran d'accueil ».
+- **Hors ligne** : témoin « Hors ligne » dans la barre d'outils (`online` / `offline`). Bibliothèque, brouillon, playbooks, lecture, exports PNG / JSON / PDF / vidéo et ouverture d'un lien fonctionnent sans réseau.
+- **Stockage durable** : au premier enregistrement d'un système, `navigator.storage.persist()` est demandé une fois, pour que le navigateur ne vide pas la bibliothèque quand il manque de place.
+- `base: './'` dans `vite.config.ts` : l'application et son service worker fonctionnent aussi dans un sous-dossier.
+
 ```ts
 export interface PlaySummary {
   id: string;
@@ -1095,7 +1166,7 @@ npm install          # installation
 npm run dev          # serveur de dev Vite
 npm run build        # build de production
 npm run test         # tests unitaires (Vitest)
-npm run test:e2e     # tests E2E (Playwright, projets "desktop" et "tablette" tactile)
+npm run test:e2e     # tests E2E (Playwright, projets "desktop" et "tablette" tactile ; un build de production est servi sur le port 5200 pour les tests hors ligne)
 npm run typecheck    # vérification TypeScript
 npm run lint         # ESLint
 npm run format       # Prettier
@@ -1129,6 +1200,8 @@ npm run format       # Prettier
 | 20 | Playbook : catégories (dossiers) ou listes ordonnées ? | **Tranché (M6)** : listes ordonnées de systèmes, un système peut être dans plusieurs playbooks (règles 32 à 35) |
 | 21 | Export PDF : impression du navigateur ou bibliothèque (jsPDF) ? | **Tranché (M6)** : impression du navigateur (« Enregistrer en PDF »), aucune dépendance, rendu vectoriel |
 | 22 | Export de la lecture : vidéo, GIF ou les deux ? | **Tranché (M6)** : vidéo par `MediaRecorder` (MP4 ou WebM selon le navigateur), aucune dépendance |
+| 23 | Lien de partage : système stocké sur un serveur, ou contenu dans l'adresse ? | **Tranché (M7)** : contenu dans le fragment de l'adresse (compressé), pas de backend ni de compte ; le lien est une copie figée, pas un système synchronisé |
+| 24 | Hors ligne : `vite-plugin-pwa` (Workbox) ou service worker maison ? | **Tranché (M7)** : service worker maison (~80 lignes) généré par un petit plugin Vite, aucune dépendance |
 
 Si une de ces décisions bloque un développement, **demande** au lieu de choisir silencieusement.
 

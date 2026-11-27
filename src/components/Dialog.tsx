@@ -43,6 +43,8 @@ function DialogBody({ request }: { request: DialogRequest }) {
               className={styles.input}
               value={text}
               autoFocus
+              readOnly={request.input.readOnly}
+              onFocus={request.input.readOnly ? (e) => e.currentTarget.select() : undefined}
               onChange={(e) => setText(e.target.value)}
             />
           </label>

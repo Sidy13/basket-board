@@ -7,6 +7,7 @@ import { saveCurrent } from '../store/libraryCommands';
 import { usePlayStore } from '../store/playStore';
 import { useUiStore, type Tool } from '../store/uiStore';
 import { t } from '../i18n';
+import { AppStatus } from './AppStatus';
 import styles from './Toolbar.module.css';
 
 const COURTS: CourtType[] = ['half', 'full'];
@@ -36,6 +37,7 @@ export function Toolbar() {
   return (
     <header className={styles.toolbar}>
       <h1 className={styles.title}>{t('app.title')}</h1>
+      <AppStatus />
       <div className={styles.system}>
         <span className={styles.systemName} data-system-title="">
           {title || t('library.untitled')}

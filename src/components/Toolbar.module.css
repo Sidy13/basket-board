@@ -80,3 +80,11 @@
   color: var(--accent);
   font-size: 0.8rem;
 }
+.offline {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #1f2a37;
+  font: 700 0.8rem/1 var(--font);
+  white-space: nowrap;
+}

@@ -203,6 +203,35 @@ export const fr = {
   'playback.readOnly': 'Lecture seule',
   'playback.empty': 'Aucune action à lire : dessine d’abord des déplacements.',
   'playback.interrupted': "Lecture interrompue avant l'étape {step} : {reason}",
+  'share.button': 'Partager (lien)',
+  'share.title': 'Partager ce système',
+  'share.message':
+    'Le lien contient tout le système : la personne qui l’ouvre le retrouve sur son ardoise, sans compte ni serveur.',
+  'share.long':
+    'Le lien contient tout le système, mais il est long : certaines messageries peuvent le couper. En cas de souci, envoie plutôt le fichier JSON.',
+  'share.linkLabel': 'Lien',
+  'share.copy': 'Copier le lien',
+  'share.send': 'Envoyer…',
+  'share.close': 'Fermer',
+  'share.copied': 'Lien copié.',
+  'share.copyFailed': 'Copie impossible : sélectionne le lien et copie-le à la main.',
+  'share.sendFailed': 'Envoi impossible : copie le lien à la place.',
+  'share.empty': 'Ardoise vide : place des joueurs avant de partager.',
+  'share.opened': '« {title} » ouvert depuis un lien (pas encore enregistré dans la bibliothèque).',
+  'share.error.INVALID_LINK': 'Lien de partage abîmé ou incomplet : demande à le renvoyer.',
+  'share.error.INVALID_JSON': 'Lien de partage abîmé ou incomplet : demande à le renvoyer.',
+  'share.error.UNKNOWN_VERSION':
+    'Ce lien vient d’une version plus récente de l’application : recharge la page.',
+  'share.error.INVALID_PLAY': 'Ce lien ne contient pas une ardoise valide.',
+  'pwa.offline': 'Hors ligne',
+  'pwa.offlineHint': 'Pas de réseau : l’ardoise et la bibliothèque restent utilisables.',
+  'pwa.install': 'Installer',
+  'pwa.installHint': 'Installer l’ardoise comme une application (utilisable sans réseau)',
+  'pwa.iosTitle': 'Installer sur l’iPad',
+  'pwa.iosMessage':
+    'Dans Safari, touche le bouton Partager (carré avec une flèche), puis « Sur l’écran d’accueil ». L’ardoise s’ouvrira alors comme une application, même sans réseau.',
+  'pwa.iosOk': 'Compris',
+  'pwa.updated': 'Nouvelle version installée : elle sera utilisée au prochain lancement.',
 } as const;
 
 export type MessageKey = keyof typeof fr;

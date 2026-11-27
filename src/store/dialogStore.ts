@@ -11,8 +11,8 @@ export interface DialogChoice {
 export interface DialogRequest {
   title: string;
   message?: string;
-  /** Champ texte (ex : titre du système), prérempli. */
-  input?: { label: string; value: string };
+  /** Champ texte (ex : titre du système), prérempli ; en lecture seule pour un lien à copier. */
+  input?: { label: string; value: string; readOnly?: boolean };
   choices: DialogChoice[];
 }
 

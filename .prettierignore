@@ -4,3 +4,6 @@ coverage
 CLAUDE.md
 test-results
 playwright-report
+dist-e2e
+# Exports et fichiers personnels du coach : jamais reformatés.
+Syst*mes/

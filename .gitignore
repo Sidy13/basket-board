@@ -5,3 +5,7 @@ coverage
 *.local
 test-results
 playwright-report
+dist-e2e
+
+# Exports personnels du coach (non versionnés)
+Syst*mes/
