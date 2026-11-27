@@ -72,6 +72,7 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 | Numéro d'étape | Pastille numérotée posée près du début de la courbe |
 | Équipe 1 (attaque) | Cercles pleins, couleur principale (bleu par défaut) |
 | Équipe 2 (défense) | Cercles avec bordure marquée, couleur secondaire (rouge par défaut) |
+| Affichage "Numéros" (option) | Mêmes cercles que les postes, avec le numéro du poste (1 à 5) à la place des initiales (décision 2) |
 | Affichage "Croix" (option) | Chaque joueur est une simple croix : bleue pour l'attaque, rouge pour la défense, sans initiales (décision 2) |
 
 ---
@@ -223,7 +224,7 @@ basket-board/
 │   │   └── serialization.ts   # JSON <-> Play : version, migrations, forme canonique, contentKey
 │   ├── store/
 │   │   ├── playStore.ts       # État de l'ardoise + commandes
-│   │   ├── uiStore.ts         # Outil actif, sélection, affichage des joueurs (postes / croix), mode
+│   │   ├── uiStore.ts         # Outil actif, sélection, affichage des joueurs (postes / numéros / croix), mode
 │   │   ├── libraryStore.ts    # Liste des systèmes, recherche, système ouvert, état "modifié"
 │   │   ├── libraryCommands.ts # Enregistrer, ouvrir, revoir, dupliquer, renommer, supprimer, import / export, brouillon auto
 │   │   ├── dialogStore.ts     # Boîtes de dialogue (choix à plusieurs boutons, saisie d'un titre)
@@ -244,6 +245,7 @@ basket-board/
 │   │   ├── markers.ts         # Flèches, zigzag dribble, pointillé, barre d'écran
 │   │   ├── actionShapes.ts    # Géométrie d'affichage de chaque type d'action (trait, pointe, barre, pastille)
 │   │   ├── picking.ts         # Joueur le plus proche d'un point (cible d'un écran)
+│   │   ├── tokenText.ts       # Affichage des joueurs : TokenStyle, numéro du poste, texte du jeton
 │   │   └── canvasFrame.ts     # Rendu d'une frame de lecture sur canvas 2D (export vidéo)
 │   ├── playback/
 │   │   ├── engine.ts          # Boucle requestAnimationFrame, horloge (dt plafonné), vitesse ; registre du rendu des frames
@@ -1078,7 +1080,7 @@ sequenceDiagram
 ### Placement des joueurs
 - Deux gestes équivalents : glisser un poste de la palette sur le terrain, ou **toucher** un poste (il est "armé") puis toucher le terrain. Le second est plus fiable au doigt.
 - Pendant le glisser d'un jeton, la position d'aperçu est un état **local** au jeton. Le store n'est écrit qu'au relâchement.
-- Le choix d'affichage des joueurs (« Postes » ou « Croix », décision 2) est en tête de la palette. En mode Croix, les postes de la palette sont eux aussi des croix colorées, avec le poste écrit en petit dessous (il faut savoir quel poste on pose, règle 1).
+- Le choix d'affichage des joueurs (« Postes », « Numéros » ou « Croix », décision 2) est en tête de la palette. Il s'applique partout : terrain, miniatures, PDF et vidéo. En mode Numéros, le jeton garde son cercle et affiche 1 à 5 (`tokenText.positionNumber`, correspondance de la section 2). En modes Numéros et Croix, les postes de la palette suivent le même style, avec le poste écrit en petit dessous (il faut savoir quel poste on pose, règle 1) ; le nom accessible reste le poste.
 - Supprimer un joueur (règle 12) supprime les actions dont il est l'acteur ou le receveur. Un écran qui le **ciblait** est conservé, seule la cible est retirée (elle est optionnelle, règle 11).
 
 ### Undo / redo
@@ -1103,7 +1105,7 @@ sequenceDiagram
 - Tri par défaut : date de modification décroissante. Recherche insensible à la casse et aux accents sur le titre.
 - **Forme canonique** : `toJSON` et `fromJSON` écrivent les champs toujours dans le même ordre. Un export puis un réimport redonnent le même texte, octet pour octet.
 - **État "modifié"** (règle 29) : `contentKey(play)` (joueurs, actions, porteur et terrain, sans id, titre ni dates) est comparé à la `baseline` enregistrée. Une ardoise jamais enregistrée est "modifiée" dès qu'elle contient un joueur. La barre d'outils affiche le titre et un point orange.
-- **Brouillon** : il retient aussi la `baseline`, pour retrouver l'état "modifié" après un rechargement. Il est écrit 1 s après la dernière modification, et immédiatement quand la page est masquée (`pagehide`, `visibilitychange`). La préférence d'affichage (postes / croix) est enregistrée à part (`basket-board:prefs`).
+- **Brouillon** : il retient aussi la `baseline`, pour retrouver l'état "modifié" après un rechargement. Il est écrit 1 s après la dernière modification, et immédiatement quand la page est masquée (`pagehide`, `visibilitychange`). La préférence d'affichage (postes / numéros / croix) est enregistrée à part (`basket-board:prefs`).
 - **Enregistrer** met à jour le système ouvert ; sans système ouvert, on demande un titre (« Enregistrer sous », nouvel id). **Dupliquer** crée « Titre (copie) » sans changer l'ardoise ouverte. **Supprimer** le système ouvert laisse l'ardoise en place comme brouillon non enregistré.
 - **Import JSON** : le fichier est validé (`fromJSON`), puis chargé comme brouillon **non enregistré** : il n'entre dans la bibliothèque qu'au prochain « Enregistrer », sous un nouvel id. **Export PNG** : copie du SVG avec les styles calculés recopiés en ligne, à 64 px par mètre, la sélection en cours retirée.
 - Les confirmations à trois choix (enregistrer / abandonner / annuler) passent par `dialogStore` et `Dialog.tsx`, pas par `window.confirm`.
@@ -1179,7 +1181,7 @@ npm run format       # Prettier
 | # | Question | Option par défaut |
 |---|---|---|
 | 1 | Orientation du demi-terrain : panier en haut ou en bas ? | Panier en haut |
-| 2 | Style défense : cercles colorés ou symbole X ? | **Tranché** : cercles avec initiales par défaut ; option d'affichage "Croix" (réglage d'interface, hors modèle) où **tous** les joueurs sont des croix, bleues en attaque et rouges en défense |
+| 2 | Style défense : cercles colorés ou symbole X ? | **Tranché** : cercles avec initiales par défaut ; options d'affichage (réglage d'interface, hors modèle, mémorisé dans `basket-board:prefs`) : "Numéros" (cercles avec 1 à 5) et "Croix" où **tous** les joueurs sont des croix, bleues en attaque et rouges en défense |
 | 3 | Un défenseur est-il rattaché à un attaquant (marquage) ? | Non au MVP, deux équipes indépendantes |
 | 4 | Un joueur peut-il avoir plusieurs actions de même type à des étapes différentes ? | Oui |
 | 5 | La passe peut-elle être courbe ? | Non au MVP |

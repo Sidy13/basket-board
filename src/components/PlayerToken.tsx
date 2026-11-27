@@ -4,7 +4,7 @@ import { clampPoint } from '../domain/rules';
 import { clientToNormalized } from '../rendering/boardHandle';
 import { TOKEN_HIT_RADIUS, TOKEN_RADIUS, toMeters } from '../rendering/coords';
 import { crossPath } from '../rendering/markers';
-import type { TokenStyle } from '../store/uiStore';
+import { tokenText, type TokenStyle } from '../rendering/tokenText';
 import { t } from '../i18n';
 import { Ball } from './Ball';
 import styles from './PlayerToken.module.css';
@@ -92,7 +92,7 @@ function PlayerTokenComponent({
         <>
           <circle r={TOKEN_RADIUS} className={styles.body} />
           <text className={styles.label} dy="0.02">
-            {player.position}
+            {tokenText(player.position, tokenStyle)}
           </text>
         </>
       )}

@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import type { StepMode } from '../domain/steps';
 import type { Position, TeamId } from '../domain/types';
 import type { MessageKey } from '../i18n';
+import type { TokenStyle } from '../rendering/tokenText';
 
 export interface PaletteItem {
   teamId: TeamId;
@@ -15,11 +16,8 @@ export type PathTool = 'move' | 'screen';
 
 export const isPathTool = (tool: Tool): tool is PathTool => tool === 'move' || tool === 'screen';
 
-/**
- * Affichage des joueurs sur le terrain : initiales du poste (par défaut), ou simples croix
- * colorées (bleu attaque, rouge défense). Réglage d'affichage, absent du modèle de données.
- */
-export type TokenStyle = 'labels' | 'crosses';
+/** Affichage des joueurs : postes, numéros ou croix (rendering/tokenText.ts). */
+export type { TokenStyle };
 
 export interface Message {
   key: MessageKey;

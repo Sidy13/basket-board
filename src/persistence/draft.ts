@@ -4,6 +4,7 @@
 import { fromObject } from '../domain/serialization';
 import type { Play } from '../domain/types';
 import { DRAFT_KEY, PREFS_KEY, type KeyValueStorage } from './localStorage';
+import { isTokenStyle, type TokenStyle } from '../rendering/tokenText';
 
 export interface Draft {
   play: Play;
@@ -34,7 +35,7 @@ export function loadDraft(storage: KeyValueStorage): Draft | null {
 }
 
 export interface Prefs {
-  tokenStyle: 'labels' | 'crosses';
+  tokenStyle: TokenStyle;
 }
 
 export function savePrefs(storage: KeyValueStorage, prefs: Prefs): void {
@@ -44,9 +45,7 @@ export function savePrefs(storage: KeyValueStorage, prefs: Prefs): void {
 export function loadPrefs(storage: KeyValueStorage): Partial<Prefs> {
   try {
     const parsed = JSON.parse(storage.getItem(PREFS_KEY) ?? '{}') as Record<string, unknown>;
-    return parsed.tokenStyle === 'labels' || parsed.tokenStyle === 'crosses'
-      ? { tokenStyle: parsed.tokenStyle }
-      : {};
+    return isTokenStyle(parsed.tokenStyle) ? { tokenStyle: parsed.tokenStyle } : {};
   } catch {
     return {};
   }

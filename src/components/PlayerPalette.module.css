@@ -145,7 +145,23 @@
 .defense .crossIcon {
   stroke: var(--defense);
 }
-.crossCaption {
+.caption {
   font: 700 0.62rem/1 var(--font);
   color: var(--text-muted);
+}
+/* Numéros : mêmes couleurs que les initiales, numéro au-dessus et poste en petit dessous. */
+.chip.stacked,
+.ghost.stacked {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1px;
+}
+.number {
+  font: 700 1.05rem/1 var(--font);
+}
+.stacked .caption {
+  color: inherit;
+  opacity: 0.8;
 }

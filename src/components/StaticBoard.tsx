@@ -4,7 +4,7 @@ import { lastPosition } from '../domain/positions';
 import type { Play } from '../domain/types';
 import { actionShape } from '../rendering/actionShapes';
 import { toMeters, viewBox } from '../rendering/coords';
-import type { TokenStyle } from '../store/uiStore';
+import type { TokenStyle } from '../rendering/tokenText';
 import { ActionPath } from './ActionPath';
 import { Court } from './Court';
 import { GhostToken } from './GhostToken';

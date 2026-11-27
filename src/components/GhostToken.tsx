@@ -2,7 +2,7 @@ import { memo, type PointerEvent } from 'react';
 import type { Player, Point } from '../domain/types';
 import { TOKEN_HIT_RADIUS, TOKEN_RADIUS } from '../rendering/coords';
 import { crossPath } from '../rendering/markers';
-import type { TokenStyle } from '../store/uiStore';
+import { tokenText, type TokenStyle } from '../rendering/tokenText';
 import { Ball } from './Ball';
 import styles from './GhostToken.module.css';
 
@@ -40,7 +40,7 @@ function GhostTokenComponent({ player, at, interactive, tokenStyle, hasBall, onT
         <>
           <circle r={TOKEN_RADIUS} className={styles.body} />
           <text className={styles.label} dy="0.02">
-            {player.position}
+            {tokenText(player.position, tokenStyle)}
           </text>
         </>
       )}

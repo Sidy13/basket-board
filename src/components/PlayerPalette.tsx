@@ -6,12 +6,12 @@ import { isInsideCourt } from '../rendering/coords';
 import { crossPath } from '../rendering/markers';
 import { placeFromPalette } from '../store/commands';
 import { usePlayStore } from '../store/playStore';
-import { useUiStore, type PaletteItem, type TokenStyle } from '../store/uiStore';
+import { useUiStore, type PaletteItem } from '../store/uiStore';
+import { positionNumber, TOKEN_STYLES, type TokenStyle } from '../rendering/tokenText';
 import { t } from '../i18n';
 import styles from './PlayerPalette.module.css';
 
 const DRAG_THRESHOLD_PX = 6;
-const TOKEN_STYLES: TokenStyle[] = ['labels', 'crosses'];
 
 interface Drag extends PaletteItem {
   pointerId: number;
@@ -21,16 +21,27 @@ interface Drag extends PaletteItem {
 
 /**
  * Contenu d'un poste de la palette, dans le même style que les joueurs sur le terrain :
- * initiales, ou croix (le poste reste écrit en petit pour garder un poste unique par équipe).
+ * initiales, numéro ou croix. En numéros et en croix, le poste reste écrit en petit
+ * (il faut savoir quel poste on pose, règle 1).
  */
-function ChipFace({ position, crosses }: { position: Position; crosses: boolean }) {
-  if (!crosses) return <>{position}</>;
+function ChipFace({ position, tokenStyle }: { position: Position; tokenStyle: TokenStyle }) {
+  if (tokenStyle === 'labels') return <>{position}</>;
+  if (tokenStyle === 'numbers') {
+    return (
+      <>
+        <span className={styles.number} aria-hidden="true">
+          {positionNumber(position)}
+        </span>
+        <span className={styles.caption}>{position}</span>
+      </>
+    );
+  }
   return (
     <>
       <svg className={styles.crossIcon} viewBox="-1 -1 2 2" aria-hidden="true">
         <path d={crossPath(0.62)} />
       </svg>
-      <span className={styles.crossCaption}>{position}</span>
+      <span className={styles.caption}>{position}</span>
     </>
   );
 }
@@ -41,7 +52,8 @@ export function PlayerPalette() {
   const arm = useUiStore((s) => s.arm);
   const tokenStyle = useUiStore((s) => s.tokenStyle);
   const setTokenStyle = useUiStore((s) => s.setTokenStyle);
-  const crosses = tokenStyle === 'crosses';
+  const faceClass =
+    tokenStyle === 'crosses' ? styles.crossChip : tokenStyle === 'numbers' ? styles.stacked : '';
   const drag = useRef<Drag | null>(null);
   const [ghost, setGhost] = useState<(PaletteItem & { x: number; y: number }) | null>(null);
 
@@ -124,7 +136,7 @@ export function PlayerPalette() {
                   <button
                     key={position}
                     type="button"
-                    className={`${styles.chip} ${styles[teamId]} ${crosses ? styles.crossChip : ''} ${isArmed ? styles.armed : ''}`}
+                    className={`${styles.chip} ${styles[teamId]} ${faceClass} ${isArmed ? styles.armed : ''}`}
                     disabled={!free.has(position)}
                     aria-pressed={isArmed}
                     title={t(`position.${position}`)}
@@ -133,7 +145,7 @@ export function PlayerPalette() {
                     onPointerUp={onUp}
                     onPointerCancel={onCancel}
                   >
-                    <ChipFace position={position} crosses={crosses} />
+                    <ChipFace position={position} tokenStyle={tokenStyle} />
                   </button>
                 );
               })}
@@ -144,11 +156,11 @@ export function PlayerPalette() {
       <p className={styles.hint}>{t('palette.hint')}</p>
       {ghost && (
         <div
-          className={`${styles.ghost} ${styles[ghost.teamId]} ${crosses ? styles.crossChip : ''}`}
+          className={`${styles.ghost} ${styles[ghost.teamId]} ${faceClass}`}
           style={{ left: ghost.x, top: ghost.y }}
           aria-hidden="true"
         >
-          <ChipFace position={ghost.position} crosses={crosses} />
+          <ChipFace position={ghost.position} tokenStyle={tokenStyle} />
         </div>
       )}
     </section>

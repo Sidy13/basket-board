@@ -51,3 +51,44 @@ test('affichage des joueurs en croix, puis retour aux postes', async ({ page }, 
   await expect(palette.locator('button svg')).toHaveCount(0);
   await expect(page.locator('[data-player-id] text')).toHaveText(['G', 'G']);
 });
+
+test('affichage des joueurs en numéros de 1 à 5', async ({ page }) => {
+  await page.goto('/');
+  await mouseDrag(page, await center(page, chip('Attaque', 'G')), await courtPoint(page, 0.5, 0.8));
+  await mouseDrag(page, await center(page, chip('Attaque', 'C')), await courtPoint(page, 0.3, 0.4));
+  await mouseDrag(
+    page,
+    await center(page, chip('Défense', 'PF')),
+    await courtPoint(page, 0.6, 0.5),
+  );
+  const palette = page.locator('section[aria-label="Joueurs"]');
+
+  await page.getByRole('radio', { name: 'Numéros' }).click();
+  await expect(page.getByRole('radio', { name: 'Numéros' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  // Cercles et couleurs inchangés, numéro du poste dans le cercle ; le nom accessible garde le poste.
+  await expect(page.locator('[data-player-id] circle:not([class*="hit"])')).toHaveCount(3);
+  const expected: [string, string][] = [
+    ['Attaque Meneur', '1'],
+    ['Attaque Pivot', '5'],
+    ['Défense Ailier fort', '4'],
+  ];
+  for (const [label, number] of expected) {
+    await expect(page.locator(`[data-player-id][aria-label="${label}"] text`)).toHaveText(number);
+  }
+  // Palette : numéro en gros, poste en petit dessous.
+  const sg = palette.locator('div:has(> h2:has-text("Attaque")) button[title="Arrière"]');
+  await expect(sg).toHaveText('2SG');
+  await expect(sg).toHaveAccessibleName('SG');
+  await page.screenshot({ path: `test-results/numeros.png` });
+
+  // Le choix survit au rechargement.
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Numéros' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(page.locator('[data-player-id][aria-label="Attaque Pivot"] text')).toHaveText('5');
+});

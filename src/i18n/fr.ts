@@ -50,6 +50,7 @@ export const fr = {
   'palette.teamComplete': 'Équipe complète',
   'tokenStyle.label': 'Affichage des joueurs',
   'tokenStyle.labels': 'Postes',
+  'tokenStyle.numbers': 'Numéros',
   'tokenStyle.crosses': 'Croix',
   'selection.title': 'Joueur sélectionné',
   'selection.changePosition': 'Changer de poste',

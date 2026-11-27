@@ -6,6 +6,7 @@ import { actionShape, type ActionShape } from './actionShapes';
 import { COURT_MARGIN, COURT_SIZE, TOKEN_RADIUS, toMeters } from './coords';
 import { freeThrowDashedArc, halfCourtPaths, FIBA, HALF_TRANSFORMS } from './court/fiba';
 import { BADGE_RADIUS, crossPath } from './markers';
+import { tokenText, type TokenStyle } from './tokenText';
 
 export interface FrameColors {
   backdrop: string;
@@ -44,7 +45,7 @@ export interface VideoScene {
   play: Play;
   timeline: Timeline;
   shapes: { action: Action; shape: ActionShape }[];
-  tokenStyle: 'labels' | 'crosses';
+  tokenStyle: TokenStyle;
   colors: FrameColors;
   /** Pixels par mètre. */
   scale: number;
@@ -235,7 +236,14 @@ function drawTokens(
     ctx.strokeStyle = offense ? colors.offenseDark : colors.defense;
     ctx.stroke();
     ctx.restore();
-    text(ctx, scene, p.position, m, 0.5, offense ? '#fff' : colors.defense);
+    text(
+      ctx,
+      scene,
+      tokenText(p.position, scene.tokenStyle),
+      m,
+      0.5,
+      offense ? '#fff' : colors.defense,
+    );
   }
 }
 
