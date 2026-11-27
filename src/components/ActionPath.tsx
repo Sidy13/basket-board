@@ -19,7 +19,8 @@ interface Props {
   playState: PlayState | null;
   /** Règle 22 : la barre d'écran n'apparaît qu'à la fin de la courbe du poseur. */
   hideBar: boolean;
-  onSelect: (actionId: string) => void;
+  /** additive : Maj / Ctrl / Cmd, pour ajouter à la sélection. */
+  onSelect: (actionId: string, additive: boolean) => void;
 }
 
 /**
@@ -40,7 +41,7 @@ function ActionPathComponent({
 }: Props) {
   const onPointerDown = (e: PointerEvent<SVGPathElement>) => {
     e.stopPropagation();
-    onSelect(actionId);
+    onSelect(actionId, e.shiftKey || e.ctrlKey || e.metaKey);
   };
 
   return (

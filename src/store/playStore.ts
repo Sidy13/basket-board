@@ -9,8 +9,10 @@ import {
   createEmptyPlay,
   movePlayer,
   removeAction,
+  removeActions,
   removePlayer,
   setActionStep,
+  setActionsStep,
   setBallHolder,
   setCourtType,
   setScreenTarget,
@@ -40,6 +42,9 @@ interface PlayState {
   addAction: (action: Action) => CommandResult;
   removeAction: (actionId: string) => CommandResult;
   setActionStep: (actionId: string, step: number) => CommandResult;
+  /** Plusieurs actions à la fois : une seule entrée dans l'historique (annulable d'un coup). */
+  removeActions: (actionIds: string[]) => CommandResult;
+  setActionsStep: (actionIds: string[], step: number) => CommandResult;
   setBallHolder: (playerId: string | null) => CommandResult;
   setScreenTarget: (actionId: string, targetId: string | null) => CommandResult;
   setCourtType: (type: CourtType) => void;
@@ -82,6 +87,8 @@ export const usePlayStore = create<PlayState>((set, get) => {
     addAction: (action) => apply(addAction(get().play, action)),
     removeAction: (actionId) => apply(removeAction(get().play, actionId)),
     setActionStep: (actionId, step) => apply(setActionStep(get().play, actionId, step)),
+    removeActions: (ids) => apply(removeActions(get().play, ids)),
+    setActionsStep: (ids, step) => apply(setActionsStep(get().play, ids, step)),
     setBallHolder: (playerId) => apply(setBallHolder(get().play, playerId)),
     setScreenTarget: (actionId, targetId) => apply(setScreenTarget(get().play, actionId, targetId)),
     setCourtType: (type) => commit(setCourtType(get().play, type)),

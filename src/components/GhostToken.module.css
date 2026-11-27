@@ -5,9 +5,17 @@
 .defense {
   --ink: var(--defense);
 }
+.solid {
+  pointer-events: none;
+  touch-action: none;
+}
 .interactive {
   pointer-events: auto;
   cursor: crosshair;
+}
+.selectable {
+  pointer-events: auto;
+  cursor: pointer;
 }
 .hit {
   fill: transparent;

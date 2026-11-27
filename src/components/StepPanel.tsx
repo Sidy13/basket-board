@@ -1,5 +1,7 @@
 import { possessionIssues } from '../domain/possession';
 import { stepGroups } from '../domain/steps';
+import { clampStepView } from '../domain/stepView';
+import { focusAction } from '../store/commands';
 import type { ActionType } from '../domain/types';
 import { usePlayStore } from '../store/playStore';
 import { useUiStore } from '../store/uiStore';
@@ -14,11 +16,18 @@ const GLYPH: Record<ActionType, string> = {
   screen: '⊥',
 };
 
-/** Liste des étapes et de leurs actions (un tap sélectionne l'action), puis les incohérences. */
+/**
+ * Liste des étapes : un tap sur un numéro n'affiche que cette étape (un second tap réaffiche
+ * tout), un tap sur une action la sélectionne. Puis les incohérences.
+ */
 export function StepPanel() {
   const play = usePlayStore((s) => s.play);
-  const selectedActionId = useUiStore((s) => s.selectedActionId);
-  const selectAction = useUiStore((s) => s.selectAction);
+  const selectedActionIds = useUiStore((s) => s.selectedActionIds);
+  const setStepView = useUiStore((s) => s.setStepView);
+  const view = clampStepView(
+    play,
+    useUiStore((s) => s.stepView),
+  );
   const groups = stepGroups(play);
   const issues = possessionIssues(play);
   const invalid = new Set(issues.map((i) => i.actionId));
@@ -32,7 +41,16 @@ export function StepPanel() {
       <ol className={styles.list}>
         {groups.map((g) => (
           <li key={g.step} className={styles.row}>
-            <span className={styles.number}>{g.step}</span>
+            <button
+              type="button"
+              className={`tap ${styles.number}`}
+              aria-pressed={view === g.step}
+              aria-label={t('stepView.only', { step: g.step })}
+              title={t('stepView.only', { step: g.step })}
+              onClick={() => setStepView(view === g.step ? 'all' : g.step)}
+            >
+              {g.step}
+            </button>
             <div className={styles.actions}>
               {g.actions.map((a) => {
                 const p = playerOf.get(a.playerId);
@@ -48,9 +66,9 @@ export function StepPanel() {
                     key={a.id}
                     type="button"
                     className={`${styles.action} ${p ? styles[p.teamId] : ''} ${invalid.has(a.id) ? styles.invalid : ''}`}
-                    aria-pressed={a.id === selectedActionId}
+                    aria-pressed={selectedActionIds.includes(a.id)}
                     title={t(`action.${a.type}`)}
-                    onClick={() => selectAction(a.id)}
+                    onClick={(e) => focusAction(a.id, e.shiftKey || e.ctrlKey || e.metaKey)}
                   >
                     <span className={styles.glyph} aria-hidden="true">
                       {GLYPH[a.type]}
@@ -75,7 +93,7 @@ export function StepPanel() {
                   <button
                     type="button"
                     className={styles.issue}
-                    onClick={() => selectAction(i.actionId)}
+                    onClick={() => focusAction(i.actionId)}
                   >
                     {t(`issue.${i.error}`, {
                       step: i.step,

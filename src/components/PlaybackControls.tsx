@@ -1,6 +1,7 @@
 import { usePlaybackStore, SPEEDS, type Speed } from '../playback/playbackStore';
 import { usePlayStore } from '../store/playStore';
 import { t, type MessageKey } from '../i18n';
+import { StepViewBar } from './StepViewBar';
 import styles from './PlaybackControls.module.css';
 
 const SPEED_LABEL: Record<Speed, MessageKey> = {
@@ -113,6 +114,7 @@ export function PlaybackControls() {
           </button>
         ))}
       </div>
+      {!active && <StepViewBar />}
       {active && (
         <>
           <button

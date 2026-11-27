@@ -115,6 +115,7 @@ export function loadIntoBoard(play: Play, openId: string | null): void {
   usePlaybackStore.getState().stop();
   usePlayStore.getState().load(play);
   const ui = useUiStore.getState();
+  ui.setStepView('all');
   ui.select(null);
   ui.setPassFrom(null);
   useLibraryStore.getState().markOpen(openId, openId ? play : null);
@@ -230,6 +231,8 @@ export async function importJsonFile(file: File): Promise<void> {
 export async function exportCurrentPng(): Promise<void> {
   // L'image montre le schéma, pas l'état d'édition : on retire la sélection et on attend le rendu.
   const ui = useUiStore.getState();
+  const { stepView } = ui;
+  ui.setStepView('all');
   ui.select(null);
   ui.setPassFrom(null);
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -240,6 +243,8 @@ export async function exportCurrentPng(): Promise<void> {
     await exportPng(svg, usePlayStore.getState().play.title, background.trim() || '#ffffff');
   } catch {
     notify('library.pngError');
+  } finally {
+    useUiStore.getState().setStepView(stepView);
   }
 }
 

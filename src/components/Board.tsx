@@ -3,6 +3,7 @@ import { finalHolder, possessionIssues } from '../domain/possession';
 import { clampPoint } from '../domain/rules';
 import { lastPosition } from '../domain/positions';
 import { sample } from '../domain/timeline';
+import { clampStepView, holderInView, isActionVisible, movedBefore } from '../domain/stepView';
 import type { Point, TeamId } from '../domain/types';
 import { registerFrameRenderer } from '../playback/engine';
 import { usePlaybackStore } from '../playback/playbackStore';
@@ -22,8 +23,11 @@ import {
   ballActionError,
   commitPass,
   commitPath,
+  drawingAnchor,
+  pickAction,
   placeFromPalette,
   report,
+  viewStepBusy,
 } from '../store/commands';
 import { usePlayStore } from '../store/playStore';
 import { useStrokeStore } from '../store/strokeStore';
@@ -79,19 +83,23 @@ export function Board() {
   const play = usePlayStore((s) => s.play);
   const courtType = play.court.type;
   const selectedId = useUiStore((s) => s.selectedPlayerId);
-  const selectedActionId = useUiStore((s) => s.selectedActionId);
+  const selectedActionIds = useUiStore((s) => s.selectedActionIds);
   const armed = useUiStore((s) => s.armed);
   const tool = useUiStore((s) => s.tool);
   const passFrom = useUiStore((s) => s.passFrom);
   const tokenStyle = useUiStore((s) => s.tokenStyle);
   const select = useUiStore((s) => s.select);
-  const selectAction = useUiStore((s) => s.selectAction);
   const status = usePlaybackStore((s) => s.status);
   const cursor = usePlaybackStore((s) => s.cursor);
   const showPaths = usePlaybackStore((s) => s.showPaths);
   /** Règle 23 : pendant la lecture, le plateau est en lecture seule. */
   const playing = status !== 'idle';
   const drawing = !playing && tool !== 'select';
+  const stepView = useUiStore((s) => s.stepView);
+  /** Vue par étape de la mise en place ; la lecture l'ignore. */
+  const view = playing ? 'all' : clampStepView(play, stepView);
+  /** Une seule étape affichée : les joueurs sont montrés là où ils sont à son début. */
+  const isolated = typeof view === 'number' ? view : null;
   const ballRef = useRef<SVGGElement>(null);
 
   const toNormalizedPoint = useCallback(
@@ -118,16 +126,24 @@ export function Board() {
     return map;
   }, [play.players]);
 
-  /** Fins de parcours des joueurs qui ont déjà bougé (poignées pour le tracé suivant). */
-  const ghosts = useMemo(
-    () =>
-      play.players.flatMap((p) => {
-        const last = lastPosition(play, p.id);
-        if (!last || (last.x === p.start.x && last.y === p.start.y)) return [];
-        return [{ player: p, at: toMeters(last, courtType) }];
-      }),
-    [play, courtType],
-  );
+  /**
+   * Jetons en pointillés. Vue complète : fins de parcours (poignées pour le tracé suivant).
+   * Vue d'une étape : joueurs déjà déplacés, à leur position au début de l'étape.
+   */
+  const ghosts = useMemo(() => {
+    if (view === 'none') return [];
+    const moved =
+      isolated !== null
+        ? movedBefore(play, isolated)
+        : play.players.flatMap((p) => {
+            const at = lastPosition(play, p.id);
+            return at && (at.x !== p.start.x || at.y !== p.start.y) ? [{ playerId: p.id, at }] : [];
+          });
+    return moved.flatMap(({ playerId, at }) => {
+      const player = play.players.find((p) => p.id === playerId);
+      return player ? [{ player, at: toMeters(at, courtType) }] : [];
+    });
+  }, [play, courtType, view, isolated]);
   const ghostIds = useMemo(() => new Set(ghosts.map((g) => g.player.id)), [ghosts]);
 
   const shapes = useMemo(
@@ -139,15 +155,32 @@ export function Board() {
     [play, courtType],
   );
 
-  const visibleShapes = playing && !showPaths ? [] : shapes;
+  const visibleShapes = playing
+    ? showPaths
+      ? shapes
+      : []
+    : shapes.filter(({ action }) => isActionVisible(action, view));
 
   /** Règle 24 : actions incohérentes, signalées à l'écran. */
   const invalidIds = useMemo(() => new Set(possessionIssues(play).map((i) => i.actionId)), [play]);
   const endHolder = useMemo(() => finalHolder(play), [play]);
   const startHolder = play.initialBallHolderId;
+  const viewHolder = useMemo(
+    () => (isolated !== null ? holderInView(play, isolated) : null),
+    [play, isolated],
+  );
 
+  /** Ballon porté par le jeton plein d'un joueur, selon la vue. */
+  const tokenBall = (id: string) => {
+    if (playing) return null;
+    if (isolated !== null) return id === viewHolder ? 'initial' : null;
+    if (id === startHolder) return 'initial';
+    return view === 'all' && id === endHolder && !ghostIds.has(id) ? 'final' : null;
+  };
+
+  // setStepView annule la passe en attente : l'ancre suit toujours la vue affichée.
   const passFromAt = useMemo(() => {
-    const p = passFrom && lastPosition(play, passFrom);
+    const p = passFrom && drawingAnchor(play, passFrom);
     return p ? toMeters(p, courtType) : null;
   }, [passFrom, play, courtType]);
 
@@ -207,8 +240,13 @@ export function Board() {
   };
 
   const startStroke = (e: PointerEvent<SVGElement>, playerId: string, pathTool: PathTool) => {
-    const current = usePlayStore.getState().play;
-    const anchor = lastPosition(current, playerId);
+    const busy = viewStepBusy(pathTool, playerId);
+    if (busy !== null) {
+      select(playerId);
+      useUiStore.getState().notify('info.viewStepBusy', { step: busy });
+      return;
+    }
+    const anchor = drawingAnchor(usePlayStore.getState().play, playerId);
     if (!anchor || !beginCapture(e)) return;
     const start = toMeters(anchor, courtType);
     gesture.current = {
@@ -237,7 +275,7 @@ export function Board() {
       ui.notify(`error.${error}`);
       return;
     }
-    const anchor = lastPosition(usePlayStore.getState().play, playerId);
+    const anchor = drawingAnchor(usePlayStore.getState().play, playerId);
     if (!anchor || !beginCapture(e)) return;
     const from = toMeters(anchor, courtType);
     gesture.current = {
@@ -348,6 +386,31 @@ export function Board() {
     [],
   );
 
+  const ghostLayer =
+    !playing &&
+    ghosts.map(({ player, at }) => (
+      <GhostToken
+        key={player.id}
+        player={player}
+        at={at}
+        interactive={drawing}
+        tokenStyle={tokenStyle}
+        ball={
+          isolated !== null
+            ? player.id === viewHolder
+              ? 'initial'
+              : null
+            : player.id === endHolder
+              ? 'final'
+              : null
+        }
+        solid={isolated !== null}
+        selected={isolated !== null && player.id === selectedId}
+        onSelect={isolated !== null ? select : undefined}
+        onToolStart={stableToolStart}
+      />
+    ));
+
   return (
     <svg
       ref={svgRef}
@@ -362,18 +425,7 @@ export function Board() {
       aria-label={t('board.aria')}
     >
       <Court type={courtType} />
-      {!playing &&
-        ghosts.map(({ player, at }) => (
-          <GhostToken
-            key={player.id}
-            player={player}
-            at={at}
-            interactive={drawing}
-            tokenStyle={tokenStyle}
-            hasBall={player.id === endHolder}
-            onToolStart={stableToolStart}
-          />
-        ))}
+      {isolated === null && ghostLayer}
       {visibleShapes.map(({ action, shape }) => (
         <ActionPath
           key={action.id}
@@ -381,7 +433,7 @@ export function Board() {
           type={action.type}
           shape={shape}
           teamId={teamOf.get(action.playerId) ?? 'offense'}
-          selected={action.id === selectedActionId}
+          selected={selectedActionIds.includes(action.id)}
           invalid={invalidIds.has(action.id)}
           interactive={!drawing && !playing}
           playState={playStateOf(action.step)}
@@ -391,7 +443,7 @@ export function Board() {
             cursor.phase === 'A' &&
             action.type === 'screen'
           }
-          onSelect={selectAction}
+          onSelect={pickAction}
         />
       ))}
       {passFromAt && !playing && (
@@ -403,38 +455,34 @@ export function Board() {
           data-pass-from={passFrom}
         />
       )}
-      {play.players.map((p) => (
-        <PlayerToken
-          key={p.id}
-          player={p}
-          courtType={courtType}
-          selected={!playing && p.id === selectedId}
-          tokenStyle={tokenStyle}
-          ball={
-            playing
-              ? null
-              : p.id === startHolder
-                ? 'initial'
-                : p.id === endHolder && !ghostIds.has(p.id)
-                  ? 'final'
-                  : null
-          }
-          drawing={drawing}
-          onSelect={select}
-          onMove={onMove}
-          onToolStart={stableToolStart}
-        />
-      ))}
+      {isolated !== null && ghostLayer}
+      {play.players
+        // En vue d'une étape, un joueur déjà déplacé n'apparaît qu'à sa position du moment.
+        .filter((p) => isolated === null || !ghostIds.has(p.id))
+        .map((p) => (
+          <PlayerToken
+            key={p.id}
+            player={p}
+            courtType={courtType}
+            selected={!playing && p.id === selectedId}
+            tokenStyle={tokenStyle}
+            ball={tokenBall(p.id)}
+            drawing={drawing}
+            onSelect={select}
+            onMove={onMove}
+            onToolStart={stableToolStart}
+          />
+        ))}
       {visibleShapes.map(({ action, shape }) => (
         <StepBadge
           key={action.id}
           actionId={action.id}
           step={action.step}
           at={shape.badge}
-          selected={action.id === selectedActionId}
+          selected={selectedActionIds.includes(action.id)}
           invalid={invalidIds.has(action.id)}
           dim={playStateOf(action.step) === 'past' || playStateOf(action.step) === 'future'}
-          onSelect={selectAction}
+          onSelect={pickAction}
         />
       ))}
       {playing && (

@@ -168,7 +168,7 @@ test('pause, reprise et lecture interrompue par une incohérence', async ({ page
   const drag = touch ? touchDrag : mouseDrag;
   await drag(page, await center(page, await ghostOf('SG')), await center(page, await ghostOf('C')));
   await expect(page.locator('[data-action-type="pass"]')).toHaveCount(2);
-  await page.locator('section[aria-label="Étapes"] li').nth(2).getByRole('button').click();
+  await page.locator('section[aria-label="Étapes"] li').nth(2).locator('div button').click();
   await page.getByRole('button', { name: "Supprimer l'action" }).click();
   await expect(page.getByRole('heading', { name: 'À corriger' })).toBeVisible();
   await page.getByRole('button', { name: 'Lecture' }).click();

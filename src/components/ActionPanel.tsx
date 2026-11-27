@@ -1,66 +1,128 @@
 import { maxStep } from '../domain/steps';
 import type { Action, Play } from '../domain/types';
-import { deleteAction, report, setScreenTarget } from '../store/commands';
-import { usePlayStore } from '../store/playStore';
+import {
+  changeActionsStep,
+  deleteActions,
+  pickAction,
+  selectWholeStep,
+  setScreenTarget,
+} from '../store/commands';
+import { useUiStore } from '../store/uiStore';
 import { t } from '../i18n';
 import styles from './SelectionPanel.module.css';
 
-/** Action sélectionnée : ajuster son numéro d'étape (CLAUDE.md 8.2), sa cible, ou la supprimer. */
-export function ActionPanel({ play, action }: { play: Play; action: Action }) {
-  const setActionStep = usePlayStore((s) => s.setActionStep);
+/**
+ * Une ou plusieurs actions sélectionnées (d'une même étape) : ajuster leur numéro d'étape
+ * (CLAUDE.md 8.2), les supprimer ; pour un écran seul, choisir sa cible.
+ */
+export function ActionPanel({ play, actions }: { play: Play; actions: Action[] }) {
+  const multiSelect = useUiStore((s) => s.multiSelect);
+  const setMultiSelect = useUiStore((s) => s.setMultiSelect);
   const playerOf = new Map(play.players.map((p) => [p.id, p]));
-  const player = playerOf.get(action.playerId);
   const steps = Array.from({ length: maxStep(play) + 1 }, (_, i) => i + 1);
+  const first = actions[0]!;
+  const single = actions.length === 1 ? first : null;
+  const ids = actions.map((a) => a.id);
+  const inStep = play.actions.filter((a) => a.step === first.step).length;
 
-  let who = player ? `${player.position} · ${t(`team.${player.teamId}`)}` : '';
-  if (action.type === 'pass') {
-    who = t('action.passTo', {
-      from: player?.position ?? '?',
-      to: playerOf.get(action.toPlayerId)?.position ?? '?',
-    });
-  }
+  const who = (action: Action) => {
+    const player = playerOf.get(action.playerId);
+    if (action.type === 'pass') {
+      return t('action.passTo', {
+        from: player?.position ?? '?',
+        to: playerOf.get(action.toPlayerId)?.position ?? '?',
+      });
+    }
+    return player ? `${player.position} · ${t(`team.${player.teamId}`)}` : '';
+  };
+  const title = single
+    ? `${t(`action.${single.type}`)} · ${who(single)}`
+    : t('action.many', { count: actions.length, step: first.step });
 
   return (
-    <section className={styles.panel} aria-label={t(`action.${action.type}`)}>
-      <h2 className={styles.title}>
-        {t(`action.${action.type}`)} · {who}
-      </h2>
-      <span className={styles.label}>{t('action.step')}</span>
+    <section
+      className={styles.panel}
+      aria-label={single ? t(`action.${single.type}`) : t('action.manyLabel')}
+    >
+      <h2 className={styles.title}>{title}</h2>
+      {inStep > 1 && (
+        <div className={styles.multi}>
+          <button
+            type="button"
+            className={`tap ${styles.compact}`}
+            aria-pressed={multiSelect}
+            onClick={() => setMultiSelect(!multiSelect)}
+          >
+            {t('action.multi')}
+          </button>
+          {actions.length < inStep && (
+            <button
+              type="button"
+              className={`tap ${styles.compact}`}
+              onClick={() => selectWholeStep(first.step)}
+            >
+              {t('action.wholeStep', { count: inStep })}
+            </button>
+          )}
+        </div>
+      )}
+      {multiSelect && inStep > 1 && (
+        <p className={styles.empty}>{t('action.multiHint', { step: first.step })}</p>
+      )}
+      {!single && (
+        <ul className={styles.chosen} aria-label={t('action.manyLabel')}>
+          {actions.map((a) => (
+            <li key={a.id}>
+              <button
+                type="button"
+                className={`tap ${styles.compact}`}
+                aria-label={t('action.unselect', {
+                  name: `${t(`action.${a.type}`)} · ${who(a)}`,
+                })}
+                onClick={() => pickAction(a.id, true)}
+              >
+                {t(`action.${a.type}`)} · {playerOf.get(a.playerId)?.position ?? '?'} ✕
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <span className={styles.label}>{t(single ? 'action.step' : 'action.stepAll')}</span>
       <div className={styles.steps}>
         {steps.map((step) => (
           <button
             key={step}
             type="button"
             className={styles.pos}
-            aria-pressed={step === action.step}
-            onClick={() => report(setActionStep(action.id, step))}
+            aria-pressed={step === first.step}
+            onClick={() => changeActionsStep(ids, step)}
           >
             {step}
           </button>
         ))}
       </div>
-      {action.type === 'screen' && (
+      {single?.type === 'screen' && (
         <>
           <span className={styles.label}>{t('action.target')}</span>
           <div className={styles.targets} role="group" aria-label={t('action.target')}>
             <button
               type="button"
               className={`${styles.target} ${styles.none}`}
-              aria-pressed={!action.targetPlayerId}
-              onClick={() => setScreenTarget(action.id, null)}
+              aria-pressed={!single.targetPlayerId}
+              onClick={() => setScreenTarget(single.id, null)}
             >
               {t('action.noTarget')}
             </button>
             {play.players
-              .filter((p) => p.id !== action.playerId)
+              .filter((p) => p.id !== single.playerId)
               .map((p) => (
                 <button
                   key={p.id}
                   type="button"
                   className={`${styles.target} ${p.teamId === 'defense' ? styles.defense : ''}`}
-                  aria-pressed={action.targetPlayerId === p.id}
+                  aria-pressed={single.targetPlayerId === p.id}
                   title={`${t(`team.${p.teamId}`)} · ${t(`position.${p.position}`)}`}
-                  onClick={() => setScreenTarget(action.id, p.id)}
+                  onClick={() => setScreenTarget(single.id, p.id)}
                 >
                   {p.position}
                 </button>
@@ -68,8 +130,8 @@ export function ActionPanel({ play, action }: { play: Play; action: Action }) {
           </div>
         </>
       )}
-      <button type="button" className={styles.delete} onClick={() => deleteAction(action.id)}>
-        {t('action.delete')}
+      <button type="button" className={styles.delete} onClick={() => deleteActions(ids)}>
+        {single ? t('action.delete') : t('action.deleteMany', { count: actions.length })}
       </button>
     </section>
   );

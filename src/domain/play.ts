@@ -108,27 +108,49 @@ export function addAction(play: Play, action: Action): Result<Play> {
 }
 
 export function removeAction(play: Play, actionId: string): Result<Play> {
-  if (!play.actions.some((a) => a.id === actionId)) return fail('UNKNOWN_ACTION');
-  return ok(finalize({ ...play, actions: play.actions.filter((a) => a.id !== actionId) }));
+  return removeActions(play, [actionId]);
+}
+
+/** Supprime une ou plusieurs actions en une seule opération, puis normalise (règle 13). */
+export function removeActions(play: Play, actionIds: readonly string[]): Result<Play> {
+  const ids = new Set(actionIds);
+  if (play.actions.filter((a) => ids.has(a.id)).length !== ids.size) return fail('UNKNOWN_ACTION');
+  return ok(finalize({ ...play, actions: play.actions.filter((a) => !ids.has(a.id)) }));
+}
+
+/** Change le numéro d'étape d'une action (voir setActionsStep). */
+export function setActionStep(play: Play, actionId: string, step: number): Result<Play> {
+  return setActionsStep(play, [actionId], step);
 }
 
 /**
- * Change le numéro d'étape d'une action. Refuse un conflit (règles 5 et 17) ou une incohérence
- * de possession, puis normalise (règle 13).
+ * Place une ou plusieurs actions à la même étape, d'un seul coup : normaliser entre deux
+ * déplacements changerait les numéros en cours de route. Tout ou rien : un conflit (règles 5
+ * et 17) ou une incohérence de possession refuse l'ensemble.
  */
-export function setActionStep(play: Play, actionId: string, step: number): Result<Play> {
-  const action = play.actions.find((a) => a.id === actionId);
-  if (!action) return fail('UNKNOWN_ACTION');
+export function setActionsStep(
+  play: Play,
+  actionIds: readonly string[],
+  step: number,
+): Result<Play> {
+  const ids = new Set(actionIds);
+  if (play.actions.filter((a) => ids.has(a.id)).length !== ids.size) return fail('UNKNOWN_ACTION');
   if (!isValidStep(step)) return fail('INVALID_STEP');
-  if (action.step === step) return ok(play);
-  if (isStepTaken(play, action.type, action.playerId, step, action.id)) {
-    return fail(isPathAction(action) ? 'STEP_CONFLICT' : 'PASS_CONFLICT');
+  const moving = play.actions.filter((a) => ids.has(a.id) && a.step !== step);
+  if (moving.length === 0) return ok(play);
+  // Les actions déjà en place, puis celles qu'on ajoute une à une à l'étape visée.
+  let target: Play = { ...play, actions: play.actions.filter((a) => !moving.includes(a)) };
+  for (const action of moving) {
+    if (isStepTaken(target, action.type, action.playerId, step)) {
+      return fail(isPathAction(action) ? 'STEP_CONFLICT' : 'PASS_CONFLICT');
+    }
+    target = { ...target, actions: [...target.actions, { ...action, step }] };
   }
   return guardPossession(
     play,
     finalize({
       ...play,
-      actions: play.actions.map((a) => (a.id === actionId ? { ...a, step } : a)),
+      actions: play.actions.map((a) => (moving.includes(a) ? { ...a, step } : a)),
     }),
   );
 }

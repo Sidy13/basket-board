@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { clampStepView } from '../domain/stepView';
 import type { CourtType } from '../domain/types';
 import { clearAll, switchCourt, undoRedo } from '../store/commands';
 import { usePlaybackStore } from '../playback/playbackStore';
@@ -32,6 +33,9 @@ export function Toolbar() {
   const play = usePlayStore((s) => s.play);
   const baseline = useLibraryStore((s) => s.baseline);
   const title = play.title;
+  const stepView = useUiStore((s) => s.stepView);
+  /** Une seule étape affichée : les tracés y vont, « Même étape » ne s'applique pas. */
+  const isolated = typeof clampStepView(play, stepView) === 'number';
   /** Règle 29 : modifications non enregistrées. */
   const dirty = useMemo(() => isDirty(play, baseline), [play, baseline]);
   const openLibrary = () => {
@@ -103,8 +107,8 @@ export function Toolbar() {
           type="button"
           className={`tap ${styles.toggle}`}
           aria-pressed={stepMode === 'same'}
-          disabled={locked}
-          title={t('stepMode.sameHint')}
+          disabled={locked || isolated}
+          title={t(isolated ? 'stepMode.isolatedHint' : 'stepMode.sameHint')}
           onClick={() => setStepMode(stepMode === 'same' ? 'next' : 'same')}
         >
           <span className={styles.switch} aria-hidden="true" />

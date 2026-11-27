@@ -90,6 +90,8 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 - Outils : **déplacement**, **passe**, **écran**. Pas d'outil dédié au dribble : un déplacement du porteur de balle est automatiquement un **dribble** (décision 19).
 - Balle : définition du porteur initial, mise à jour logique du porteur après chaque passe.
 - Annuler / rétablir (undo / redo), effacer tout.
+- **Sélection multiple** d'actions d'une même étape, pour changer leur étape ou les supprimer ensemble.
+- **Vue par étape** pendant la mise en place : afficher toutes les courbes, une seule étape, la prochaine étape, ou aucune courbe.
 - **Lecture animée (playback)** : les joueurs se déplacent le long de leurs courbes, étape par étape, la balle suit le porteur et vole lors des passes.
 - Contrôles de lecture : lecture / pause, retour au début, étape précédente / suivante, curseur de progression, vitesse (0,5x, 1x, 2x).
 - Sauvegarde locale (navigateur) et export / import JSON.
@@ -217,6 +219,8 @@ basket-board/
 │   │   ├── positions.ts       # Position d'un joueur à l'étape n
 │   │   ├── possession.ts      # Porteur de balle à l'étape n, incohérences de possession
 │   │   ├── steps.ts           # Normalisation / renumérotation des étapes
+│   │   ├── stepView.ts        # Vue par étape de la mise en place : courbes visibles, positions et porteur au début de l'étape
+│   │   ├── selection.ts       # Sélection de plusieurs actions d'une même étape
 │   │   ├── court.ts           # Dimensions FIBA en mètres (longueurs réelles)
 │   │   ├── arcLength.ts       # Longueurs cumulées et interpolation le long d'une courbe
 │   │   ├── playbook.ts        # Playbook : création, ajout, retrait, ordre, nettoyage, sérialisation (règles 32 à 35)
@@ -269,6 +273,7 @@ basket-board/
 │   │   ├── PlayerPalette.tsx
 │   │   ├── StepPanel.tsx      # Liste des étapes et incohérences à corriger
 │   │   ├── PlaybackControls.tsx # Lecture, pause, reset, étape +/-, curseur, vitesse, courbes, quitter
+│   │   ├── StepViewBar.tsx    # En édition : « Afficher » toutes les courbes, une étape, la suivante, aucune
 │   │   ├── LibraryPanel.tsx   # Tiroir Bibliothèque, onglets Systèmes / Playbooks
 │   │   ├── SystemsTab.tsx     # Systèmes : rechercher, ouvrir, revoir, dupliquer, renommer, supprimer, imports / exports
 │   │   ├── PlaybooksTab.tsx   # Playbooks : liste, création, détail (ordre, retrait, ajout), export PDF
@@ -620,7 +625,12 @@ Règle par défaut : une nouvelle action reçoit `maxStep + 1`, **sauf** si le c
 
 ```mermaid
 flowchart TD
-    A[Nouvelle action validée] --> B{Numéro imposé par le coach ?}
+    A[Nouvelle action validée] --> V{Une seule étape affichée ?}
+    V -- Oui --> W[step = étape affichée]
+    W --> X{Étape déjà prise pour ce joueur ou cette passe ?}
+    X -- Oui --> Y[Refuser avec un message, sans décaler]
+    X -- Non --> H
+    V -- Non --> B{Numéro imposé par le coach ?}
     B -- Oui --> C[step = numéro saisi]
     B -- Non --> D{Mode même étape actif ?}
     D -- Oui --> E[step = étape de la dernière action]
@@ -1027,9 +1037,27 @@ sequenceDiagram
 
 ### Numéros d'étape
 
+- **« Même étape »** (interrupteur) : désactivé, chaque nouvelle action prend le numéro suivant (elles se jouent l'une après l'autre) ; activé, elle prend le numéro de la dernière action créée (elles se jouent en même temps). Il reste actif jusqu'à ce qu'on le coupe, et il est grisé quand une seule étape est affichée.
 - Après une création, la nouvelle action est sélectionnée : le panneau latéral permet d'ajuster son étape (1 à maxStep + 1) ou de la supprimer.
 - En cas de conflit (règle 5), l'action est placée à la première étape libre pour ce joueur et un message l'indique.
 - La normalisation (règle 13) est **automatique** après chaque suppression ou renumérotation, et annulable par Ctrl+Z (décision 16).
+
+### Vue par étape (mise en place)
+
+Réglage d'affichage (`uiStore.stepView` : `'all' | 'none' | n`), absent du modèle, non mémorisé, remis à « Toutes » quand on charge une autre ardoise. La logique est pure (`domain/stepView.ts`). La barre « Afficher » est sous le terrain, en édition seulement, dès qu'il y a une action ; toucher un numéro dans la liste des étapes isole aussi cette étape.
+
+- **Toutes** : comportement habituel.
+- **Une étape n** : seules ses courbes et pastilles sont affichées. Chaque joueur apparaît **une seule fois**, là où il est au début de l'étape, en **jeton plein comme au début du système** (même s'il a déjà bougé : pas de pointillés), et la balle est chez le porteur du début de l'étape. Un joueur déjà déplacé se sélectionne et sert de départ à un tracé, mais ne se glisse pas (son placement initial est ailleurs). Les tracés et passes dessinés **vont dans l'étape n** et partent de ces positions. Si le joueur y a déjà une courbe (ou s'il y a déjà une passe), le geste est **refusé** avec un message : décaler l'action la ferait partir d'un autre endroit que celui dessiné.
+- **+** : la prochaine étape, encore vide (n = dernière + 1), pour la préparer sans les courbes précédentes.
+- **Aucune** : le placement seul (positions initiales, sans courbes ni fantômes). Elle active l'outil Sélection ; reprendre un outil de dessin revient à « Toutes ».
+- Changer le numéro d'une action en vue d'une étape fait suivre l'affichage ; sélectionner une action masquée (liste, « À corriger ») affiche son étape.
+- La **lecture**, les miniatures, le PDF et la vidéo ignorent ce réglage. L'export PNG montre toujours toutes les courbes, puis rétablit la vue.
+
+### Sélection multiple
+
+- La sélection d'actions (`uiStore.selectedActionIds`) reste **dans une seule étape** (`domain/selection.ts`) : toucher une action d'une autre étape recommence la sélection, avec un message.
+- Au doigt : sélectionner une action, activer **« Sélection multiple »** dans le panneau, puis toucher les autres (pastille, courbe ou liste des étapes) ; toucher à nouveau retire. **« Toute l'étape »** les prend toutes. Au clavier : Maj / Ctrl / ⌘ + clic.
+- Actions groupées : **changer d'étape** (`setActionsStep`) et **supprimer** (`removeActions`, aussi par Suppr). Chacune est **une seule opération** (un seul Ctrl+Z), normalisée une fois à la fin. Le changement est « tout ou rien » : un conflit (règles 5 et 17) ou une incohérence de possession refuse tout le groupe.
 
 ### Dribble
 

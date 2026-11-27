@@ -13,13 +13,14 @@ interface Props {
   invalid: boolean;
   /** Pendant la lecture : pastille d'une étape jouée ou à venir. */
   dim: boolean;
-  onSelect: (actionId: string) => void;
+  /** additive : Maj / Ctrl / Cmd, pour ajouter à la sélection. */
+  onSelect: (actionId: string, additive: boolean) => void;
 }
 
 function StepBadgeComponent({ actionId, step, at, selected, invalid, dim, onSelect }: Props) {
   const onPointerDown = (e: PointerEvent<SVGGElement>) => {
     e.stopPropagation();
-    onSelect(actionId);
+    onSelect(actionId, e.shiftKey || e.ctrlKey || e.metaKey);
   };
   return (
     <g

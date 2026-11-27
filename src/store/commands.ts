@@ -1,7 +1,16 @@
 // Commandes d'interface qui enchaînent stores et confirmations. Les règles restent dans le domaine.
 import { countClampedOnHalf, linkedActions } from '../domain/play';
 import { holderAtStart, possessionIssues } from '../domain/possession';
-import { defaultStep, resolveStep } from '../domain/steps';
+import { lastPosition } from '../domain/positions';
+import { defaultStep, hasPassAt, resolveStep } from '../domain/steps';
+import { selectionStep, toggleSelection } from '../domain/selection';
+import {
+  clampStepView,
+  isActionVisible,
+  isViewStepBusy,
+  positionAtStart,
+  type StepView,
+} from '../domain/stepView';
 import type { Action, ActionType, CourtType, DomainError, Play, Point } from '../domain/types';
 import { t } from '../i18n';
 import { nearestPlayer } from '../rendering/picking';
@@ -19,8 +28,32 @@ export function placeFromPalette(item: PaletteItem, at: Point): boolean {
   return ok;
 }
 
-/** Étape d'une nouvelle action (CLAUDE.md 8.2) : défaut selon le mode, puis première étape libre. */
+/** Vue par étape réellement affichée sur le plateau. */
+export const currentStepView = (play: Play = usePlayStore.getState().play): StepView =>
+  clampStepView(play, useUiStore.getState().stepView);
+
+/** Point d'où part le prochain tracé du joueur, tel qu'on le voit à l'écran. */
+export function drawingAnchor(play: Play, playerId: string): Point | null {
+  const view = currentStepView(play);
+  return typeof view === 'number'
+    ? positionAtStart(play, playerId, view)
+    : lastPosition(play, playerId);
+}
+
+/** En vue d'une étape déjà prise par ce joueur (ou par une passe), on le dit avant le geste. */
+export function viewStepBusy(type: ActionType, playerId: string): number | null {
+  const { play } = usePlayStore.getState();
+  const view = currentStepView(play);
+  return typeof view === 'number' && isViewStepBusy(play, type, playerId, view) ? view : null;
+}
+
+/**
+ * Étape d'une nouvelle action (CLAUDE.md 8.2) : l'étape affichée si une seule est montrée,
+ * sinon le défaut selon le mode, puis la première étape libre.
+ */
 function stepFor(play: Play, playerId: string, type: ActionType) {
+  const view = currentStepView(play);
+  if (typeof view === 'number') return { desired: view, step: view };
   const desired = defaultStep(play, useUiStore.getState().stepMode);
   return { desired, step: resolveStep(play, playerId, desired, type) };
 }
@@ -31,6 +64,8 @@ function stepFor(play: Play, playerId: string, type: ActionType) {
  */
 export function ballActionError(type: 'pass', playerId: string): DomainError | null {
   const { play } = usePlayStore.getState();
+  const view = currentStepView(play);
+  if (typeof view === 'number' && hasPassAt(play, view)) return 'PASS_CONFLICT';
   const holder = holderAtStart(play, stepFor(play, playerId, type).step);
   if (holder === null) return 'NO_BALL';
   return holder === playerId ? null : 'NOT_BALL_HOLDER';
@@ -92,6 +127,56 @@ export function toggleBall(playerId: string): void {
   if (report(setBallHolder(next))) warnIfPossessionBroken(play);
 }
 
+/**
+ * Tap sur une action. En sélection multiple (ou Maj / Ctrl + clic), elle s'ajoute à la
+ * sélection ou s'en retire ; une action d'une autre étape recommence la sélection.
+ */
+export function pickAction(actionId: string, additive = false): void {
+  const { play } = usePlayStore.getState();
+  const ui = useUiStore.getState();
+  const current = ui.selectedActionIds;
+  if (!(ui.multiSelect || additive) || current.length === 0) {
+    ui.selectActions([actionId]);
+    return;
+  }
+  const next = toggleSelection(play, current, actionId);
+  const step = selectionStep(play, next);
+  if (step !== null && step !== selectionStep(play, current)) {
+    ui.notify('info.multiNewStep', { step }, 'info');
+  }
+  ui.selectActions(next);
+}
+
+/** Sélectionne toutes les actions d'une étape, en gardant la sélection multiple active. */
+export function selectWholeStep(step: number): void {
+  const { play } = usePlayStore.getState();
+  const ui = useUiStore.getState();
+  ui.setMultiSelect(true);
+  ui.selectActions(play.actions.filter((a) => a.step === step).map((a) => a.id));
+}
+
+/** Choisit un numéro d'étape ; en vue d'une étape, l'affichage suit les actions déplacées. */
+export function changeActionsStep(actionIds: string[], step: number): void {
+  if (!report(usePlayStore.getState().setActionsStep(actionIds, step))) return;
+  const ui = useUiStore.getState();
+  if (typeof ui.stepView !== 'number') return;
+  const moved = selectionStep(usePlayStore.getState().play, actionIds);
+  if (moved === null) return;
+  const { multiSelect } = ui;
+  ui.setStepView(moved);
+  ui.setMultiSelect(multiSelect);
+  ui.selectActions(actionIds);
+}
+
+/** Sélection depuis la liste des étapes : si l'action est masquée, on affiche son étape. */
+export function focusAction(actionId: string, additive = false): void {
+  const { play } = usePlayStore.getState();
+  const action = play.actions.find((a) => a.id === actionId);
+  const ui = useUiStore.getState();
+  if (action && !isActionVisible(action, currentStepView(play))) ui.setStepView(action.step);
+  pickAction(actionId, additive);
+}
+
 export function setScreenTarget(actionId: string, targetId: string | null): void {
   report(usePlayStore.getState().setScreenTarget(actionId, targetId));
 }
@@ -105,16 +190,16 @@ export function deletePlayer(playerId: string): void {
   warnIfPossessionBroken(play);
 }
 
-export function deleteAction(actionId: string): void {
-  const { play, removeAction } = usePlayStore.getState();
-  if (!report(removeAction(actionId))) return;
+export function deleteActions(actionIds: string[]): void {
+  const { play, removeActions } = usePlayStore.getState();
+  if (!report(removeActions(actionIds))) return;
   useUiStore.getState().selectAction(null);
   warnIfPossessionBroken(play);
 }
 
 export function deleteSelection(): void {
-  const { selectedActionId, selectedPlayerId } = useUiStore.getState();
-  if (selectedActionId) deleteAction(selectedActionId);
+  const { selectedActionIds, selectedPlayerId } = useUiStore.getState();
+  if (selectedActionIds.length > 0) deleteActions(selectedActionIds);
   else if (selectedPlayerId) deletePlayer(selectedPlayerId);
 }
 
@@ -126,9 +211,12 @@ export function undoRedo(direction: 'undo' | 'redo'): void {
   const { play } = usePlayStore.getState();
   const ui = useUiStore.getState();
   ui.setPassFrom(null);
-  if (ui.selectedActionId && !play.actions.some((a) => a.id === ui.selectedActionId)) {
-    ui.selectAction(null);
-  }
+  // La sélection ne garde que des actions existantes, d'une même étape.
+  const step = selectionStep(play, ui.selectedActionIds);
+  const kept = ui.selectedActionIds.filter((id) =>
+    play.actions.some((a) => a.id === id && a.step === step),
+  );
+  if (kept.length !== ui.selectedActionIds.length) ui.selectActions(kept);
   if (ui.selectedPlayerId && !play.players.some((p) => p.id === ui.selectedPlayerId)) {
     ui.select(null);
   }
@@ -149,5 +237,6 @@ export function clearAll(): void {
   if (play.players.length === 0 && play.actions.length === 0) return;
   if (!window.confirm(t('confirm.clear'))) return;
   clear();
+  useUiStore.getState().setStepView('all');
   useUiStore.getState().select(null);
 }

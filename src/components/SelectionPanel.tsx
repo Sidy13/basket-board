@@ -11,11 +11,11 @@ export function SelectionPanel() {
   const play = usePlayStore((s) => s.play);
   const changePosition = usePlayStore((s) => s.changePosition);
   const selectedId = useUiStore((s) => s.selectedPlayerId);
-  const selectedActionId = useUiStore((s) => s.selectedActionId);
+  const selectedActionIds = useUiStore((s) => s.selectedActionIds);
   const player = play.players.find((p) => p.id === selectedId);
-  const action = play.actions.find((a) => a.id === selectedActionId);
+  const actions = play.actions.filter((a) => selectedActionIds.includes(a.id));
 
-  if (action) return <ActionPanel play={play} action={action} />;
+  if (actions.length > 0) return <ActionPanel play={play} actions={actions} />;
 
   if (!player) {
     return <p className={styles.empty}>{t('selection.none')}</p>;

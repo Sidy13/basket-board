@@ -105,3 +105,29 @@
   border-color: var(--text);
   color: var(--surface);
 }
+.multi,
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  /* 16 px entre deux lignes : les zones tactiles de 44 px ne se chevauchent pas. */
+  gap: 16px 8px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+.compact {
+  height: 30px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 0.77rem/1 var(--font);
+  white-space: nowrap;
+}
+.compact[aria-pressed='true'] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--surface);
+}

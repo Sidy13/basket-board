@@ -93,7 +93,7 @@ test('critère M3 : passe, écran puis dribble, lisibles et cohérents', async (
   // La balle finit chez SG, à l'arrivée de son dribble.
   await expect(page.locator('[data-ghost-id] [data-ball="final"]')).toHaveCount(1);
   await expect(
-    page.locator('section[aria-label="Étapes"] li').nth(1).getByRole('button'),
+    page.locator('section[aria-label="Étapes"] li').nth(1).locator('div button'),
   ).toHaveText('⊥C');
 
   await page.getByRole('radio', { name: 'Sélection' }).click();
@@ -147,7 +147,7 @@ test('supprimer une passe : le dribble du receveur redevient un déplacement, an
   );
   await expect(page.locator('[data-action-type="dribble"]')).toHaveCount(1);
 
-  await page.locator('section[aria-label="Étapes"] li').first().getByRole('button').click();
+  await page.locator('section[aria-label="Étapes"] li').first().locator('div button').click();
   await page.getByRole('button', { name: "Supprimer l'action" }).click();
   await expect(page.locator('[data-action-type="dribble"]')).toHaveCount(0);
   await expect(page.locator('[data-action-type="move"]')).toHaveCount(1);

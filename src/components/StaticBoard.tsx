@@ -55,7 +55,7 @@ export function StaticBoard({ play, tokenStyle }: { play: Play; tokenStyle: Toke
           at={at}
           interactive={false}
           tokenStyle={tokenStyle}
-          hasBall={player.id === endHolder}
+          ball={player.id === endHolder ? 'final' : null}
           onToolStart={noop}
         />
       ))}
