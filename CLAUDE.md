@@ -46,6 +46,8 @@ Le coach (ou son staff) doit pouvoir, en quelques gestes :
 | Bibliothèque | Ensemble des systèmes enregistrés sur l'appareil. Permet de lister, rechercher, rouvrir, revoir (lecture), dupliquer, renommer et supprimer des systèmes. |
 | Playbook | Liste **ordonnée** de systèmes avec un titre (ex : « Attaque placée U15 »). Ne contient que des références : un système peut être dans plusieurs playbooks. S'exporte en un PDF (une page par système). |
 | Lien de partage | Adresse de l'application qui contient tout un système (compressé dans le fragment `#play=...`). L'ouvrir charge ce système comme brouillon non enregistré, sans compte ni serveur. |
+| Notes | Explication écrite d'un système (champ `notes` du `Play`, texte libre, lecture seule dans l'interface). Affichée au-dessus de la liste des étapes et sur la page du PDF. |
+| Playbook prêt à l'emploi (preset) | Playbook écrit d'avance, livré avec l'application et installé à la demande depuis l'onglet Playbooks (ex : « Pivot sans balle »). Une fois installé, ce sont des systèmes et un playbook ordinaires. |
 | Brouillon | Ardoise en cours d'édition. Elle est sauvegardée automatiquement pour ne rien perdre, mais n'entre dans la bibliothèque que par un enregistrement explicite. |
 
 ### Correspondance postes et numéros
@@ -170,6 +172,12 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 36. Un lien de partage contient **tout** le système (forme canonique de `toJSON`) : l'ouvrir redonne une ardoise **identique** (même contenu, même lecture), sans serveur. Il passe par les mêmes validations que l'import JSON (`fromJSON`) ; un lien abîmé, tronqué ou d'une version inconnue est **signalé** et ne modifie pas l'ardoise.
 37. Ouvrir un lien charge le système comme **brouillon non enregistré** : rien n'est écrit dans la bibliothèque sans « Enregistrer » (nouvel `id`, règle 25). Si l'ardoise courante a des modifications non enregistrées, la règle 29 s'applique. Le fragment est retiré de l'adresse une fois lu : recharger la page ne rouvre pas le lien.
 
+### Règles des notes et des playbooks prêts à l'emploi
+
+38. Installer un preset ajoute à la bibliothèque les systèmes **manquants** (id stable `preset-<slug>-<système>`) et **n'écrase jamais** un système déjà présent, même modifié (règle 27).
+39. Un preset ne s'installe qu'à la demande (bouton de l'onglet Playbooks), jamais au démarrage. Si son playbook (`preset-<slug>`) existe déjà, l'installation ne change rien. Le supprimer permet de le réinstaller ; ses systèmes, eux, restent.
+40. `notes` est optionnel, de type texte. Il n'entre pas dans `contentKey` (règle 29), voyage dans le JSON, le lien de partage et la duplication, et disparaît avec « Effacer tout ». Un `notes` qui n'est pas du texte rend l'import invalide (règle 36).
+
 ---
 
 ## 5. Stack technique et justification
@@ -236,6 +244,7 @@ basket-board/
 │   │   ├── exportCommands.ts  # Export PDF (impression) d'un playbook ou de l'ardoise, export vidéo de la lecture
 │   │   ├── printStore.ts      # Document à imprimer en cours
 │   │   ├── exportStore.ts     # Progression et annulation de l'export vidéo
+│   │   ├── presetCommands.ts  # Installer un playbook prêt à l'emploi (règles 38 et 39)
 │   │   ├── shareCommands.ts   # Partager l'ardoise courante (copier / envoyer), ouvrir un lien reçu
 │   │   ├── commands.ts        # Enchaînements d'interface (confirmations, messages d'erreur)
 │   │   ├── strokeStore.ts     # Tracé en cours (aperçu isolé, redessiné à chaque pointermove)
@@ -296,6 +305,16 @@ basket-board/
 │   │   ├── pwaStore.ts        # Réseau (hors ligne), invitation à installer, aide iPad
 │   │   ├── register.ts        # Service worker (production), installation, stockage durable
 │   │   └── sw-template.js     # Service worker, complété au build (version, liste des fichiers)
+│   ├── content/
+│   │   └── presets/           # Playbooks prêts à l'emploi (décisions 25 et 26)
+│   │       ├── builder.ts     # Description en mètres -> Play, via addPlayer / addAction (mêmes règles que le dessin à la main)
+│   │       ├── spots.ts       # Emplacements de référence (aile, coin, coude, bloc...) et défense « côté panier » (guarded)
+│   │       ├── gOffBall.ts    # « Meneur sans balle » : 8 systèmes avec notes
+│   │       ├── sgOffBall.ts   # « Arrière sans balle » : 8 systèmes avec notes
+│   │       ├── fOffBall.ts    # « Ailier sans balle » : 8 systèmes avec notes
+│   │       ├── pfOffBall.ts   # « Ailier fort sans balle » : 10 systèmes avec notes
+│   │       ├── cOffBall.ts    # « Pivot sans balle » : 8 systèmes avec notes
+│   │       └── index.ts       # PRESET_PLAYBOOKS (un par poste, champ `focus`), buildPresetPlays
 │   ├── i18n/
 │   └── main.tsx               # Brouillon, PWA, rendu, puis lien de partage éventuel (#play=...)
 ├── public/
@@ -462,6 +481,7 @@ export interface Play {
   players: Player[];
   initialBallHolderId: string | null;
   actions: Action[];
+  notes?: string; // explication écrite, lecture seule (règle 40)
   createdAt: string; // ISO 8601
   updatedAt: string;
 }
@@ -487,6 +507,7 @@ classDiagram
         +number schemaVersion
         +CourtConfig court
         +string initialBallHolderId
+        +string notes
         +addPlayer(player)
         +removePlayer(id)
         +addAction(action)
@@ -1016,6 +1037,46 @@ sequenceDiagram
     end
 ```
 
+### 8.12 Diagramme de séquence : installer un playbook prêt à l'emploi
+
+```mermaid
+sequenceDiagram
+    actor Coach
+    participant Tab as PlaybooksTab
+    participant Cmd as presetCommands
+    participant Presets as content/presets
+    participant Build as builder.ts
+    participant Domain as play.ts + rules.ts
+    participant Lib as library.ts
+    participant PbStore as playbooks.ts
+    participant UI as libraryStore / uiStore
+
+    Coach->>Tab: « Ajouter à mes playbooks »
+    Tab->>Cmd: installPreset(slug)
+    Cmd->>PbStore: get(preset-slug)
+    alt le playbook existe déjà (règle 39)
+        Cmd->>UI: notify « Déjà ajouté », rien n'est écrit
+    else
+        Cmd->>Presets: buildPresetPlays(preset, now)
+        loop pour chaque système
+            Presets->>Build: buildPlay(spec)
+            Build->>Domain: addPlayer, setBallHolder, addAction (règles de la section 4)
+            Domain-->>Build: Play valide, ou erreur (jamais en production : testé)
+        end
+        Presets-->>Cmd: Play[] avec notes
+        loop pour chaque système absent de la bibliothèque (règle 38)
+            Cmd->>Lib: save(play)
+        end
+        Cmd->>PbStore: save(playbook ordonné)
+        alt stockage plein
+            PbStore-->>Cmd: StorageQuotaError
+            Cmd->>UI: message clair (quota)
+        else
+            Cmd->>UI: refresh, ouvre le playbook, notify « ajouté »
+        end
+    end
+```
+
 ---
 
 ## 9. Détails d'implémentation importants
@@ -1148,6 +1209,14 @@ Réglage d'affichage (`uiStore.stepView` : `'all' | 'none' | n`), absent du mod�
 - **Export PDF de l'ardoise courante** : même mécanisme, une seule page, sans couverture.
 - **Vidéo** (décision 22) : `canvasFrame.drawFrame` redessine la lecture sur un canvas 2D (mêmes formes, `Path2D` sur les chemins SVG, couleurs lues dans les variables CSS, titre et « Étape n / N » en haut). `video.recordVideo` capture le canvas (`captureStream`) avec `MediaRecorder`, **en temps réel**, avec 0,6 s de pose avant et 1,2 s après. Le format est MP4 si le navigateur le produit (Safari, iPad), sinon WebM. L'export est refusé si l'ardoise est vide ou a des actions « À corriger ». Avant d'enregistrer, une boîte propose **« Avec les courbes »** ou **« Sans les courbes »** (sans : ni courbes, ni pastilles, ni barres d'écran ; joueurs et balle seulement). Avec les courbes, un bandeau en bas de la vidéo donne la **légende des tracés** (`rendering/videoLegend.ts`) : uniquement les types **présents dans le système**, dessinés avec les mêmes marqueurs que le plateau ; il est absent sans les courbes. Une fenêtre montre la progression et permet d'annuler.
 
+### Notes et playbooks prêts à l'emploi
+
+- Le builder décrit un système en **mètres** sur le demi-terrain (x de 0 à 15, y de 0 à 14 depuis la ligne de fond, panier en (7,5 ; 1,575)), puis convertit en coordonnées normalisées et lisse les courbes avec `stroke.smooth` comme un tracé à main levée. Il passe par les opérations du domaine : le type `move` / `dribble` est déduit (règle 7), les courbes sont raccrochées (règle 10).
+- Il y a **un playbook prêt à l'emploi par poste** (G, SG, F, PF, C), qui montre ce que fait ce poste **sans le ballon** dans différentes situations (coupes, écrans posés ou utilisés, spacing sur un drive, lectures contre le déni ou l'aide). Chaque preset porte un champ `focus` : le poste étudié, qui agit dans chaque système sans jamais dribbler.
+- Les défenseurs sont placés (`spots.guarded` : à 1,2 m de leur joueur, côté panier, avec des exceptions pour le déni, l'aide ou la poursuite) mais ne bougent que lorsque leur réaction est le sujet (ex : duck-in). Leur place de départ fait partie de la lecture, décrite dans les notes.
+- `tests/unit/presets.test.ts` vérifie, pour chaque preset : règles métier, possession, lecture complète sans interruption, jetons non superposés au départ et à la fin de chaque étape, jetons sur le terrain, **passes et courses dégagées** (aucun autre joueur à moins de 0,9 m d'une passe ou d'une course, hors cible de l'écran), notes complètes (Situation, Lecture, Déplacement du N, À éviter), aller-retour JSON, absence de tiret cadratin, un playbook par poste.
+- Pour ajouter un preset : un fichier de `PlaySpec` dans `content/presets/`, une entrée dans `PRESET_PLAYBOOKS`. Les textes sont en français, sans tiret cadratin.
+
 ### PWA et partage (M7)
 
 - **Lien de partage** (règles 36 et 37, décision 23) : `share.encodeShare` compresse le JSON canonique avec `CompressionStream('deflate-raw')` et l'écrit en base64url dans le fragment `#play=z.<données>` (`j.` = JSON non compressé, si le navigateur n'a pas `CompressionStream`). Le fragment n'est jamais envoyé au serveur. Un système courant tient en 1 à 3 Ko ; au-delà de 8 000 caractères, la boîte de partage prévient que certaines messageries coupent les liens longs (repli : fichier JSON).
@@ -1247,6 +1316,8 @@ npm run format       # Prettier
 | 22 | Export de la lecture : vidéo, GIF ou les deux ? | **Tranché (M6)** : vidéo par `MediaRecorder` (MP4 ou WebM selon le navigateur), aucune dépendance |
 | 23 | Lien de partage : système stocké sur un serveur, ou contenu dans l'adresse ? | **Tranché (M7)** : contenu dans le fragment de l'adresse (compressé), pas de backend ni de compte ; le lien est une copie figée, pas un système synchronisé |
 | 24 | Hors ligne : `vite-plugin-pwa` (Workbox) ou service worker maison ? | **Tranché (M7)** : service worker maison (~80 lignes) généré par un petit plugin Vite, aucune dépendance |
+| 25 | Où écrire l'explication d'un système ? | **Tranché** : champ optionnel `notes` du `Play` (schéma inchangé, version 1, champ absent = sans notes). Pas d'éditeur au MVP : alimenté par les presets et l'import JSON |
+| 26 | Playbooks prêts à l'emploi : installés au démarrage, ou à la demande ? | **Tranché** : à la demande, ids stables, sans écraser le travail du coach (règles 38 et 39) |
 
 Si une de ces décisions bloque un développement, **demande** au lieu de choisir silencieusement.
 

@@ -75,6 +75,8 @@ export interface Play {
   players: Player[];
   initialBallHolderId: string | null;
   actions: Action[];
+  /** Explication écrite du système (texte libre, lecture seule dans l'interface). */
+  notes?: string;
   createdAt: string;
   updatedAt: string;
 }

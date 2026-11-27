@@ -36,6 +36,12 @@ export function StepPanel() {
 
   return (
     <section className={styles.panel} aria-label={t('steps.title')}>
+      {play.notes && (
+        <div className={styles.notes} data-play-notes="">
+          <h2 className={styles.title}>{t('notes.title')}</h2>
+          <p className={styles.notesText}>{play.notes}</p>
+        </div>
+      )}
       <h2 className={styles.title}>{t('steps.title')}</h2>
       {groups.length === 0 && <p className={styles.empty}>{t('steps.empty')}</p>}
       <ol className={styles.list}>

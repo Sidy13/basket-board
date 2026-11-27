@@ -46,6 +46,12 @@ export function PrintView() {
           </div>
           <h3>{t('print.steps')}</h3>
           <StepLegend play={play} />
+          {play.notes && (
+            <>
+              <h3>{t('print.notes')}</h3>
+              <p className="print-notes">{play.notes}</p>
+            </>
+          )}
         </section>
       ))}
     </div>,

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { PRESET_PLAYBOOKS, presetPlaybookId } from '../content/presets';
 import type { Playbook } from '../domain/playbook';
 import { exportPlaybookPdf } from '../store/exportCommands';
 import { library, useLibraryStore } from '../store/libraryStore';
@@ -10,6 +11,7 @@ import {
   removeFromPlaybook,
   renamePlaybookCmd,
 } from '../store/playbookCommands';
+import { installPreset } from '../store/presetCommands';
 import { t } from '../i18n';
 import { PlayThumbnail } from './PlayThumbnail';
 import styles from './LibraryPanel.module.css';
@@ -202,6 +204,39 @@ export function PlaybooksTab() {
             </div>
           </li>
         ))}
+      </ul>
+
+      <h4 className={styles.subtitle}>{t('preset.title')}</h4>
+      <ul className={styles.list} aria-label={t('preset.title')}>
+        {PRESET_PLAYBOOKS.map((preset) => {
+          const installed = playbooks.some((p) => p.id === presetPlaybookId(preset));
+          return (
+            <li
+              key={preset.slug}
+              className={`${styles.item} ${styles.plain}`}
+              data-preset={preset.slug}
+              aria-label={preset.title}
+            >
+              <div className={styles.info}>
+                <strong className={styles.name}>{preset.title}</strong>
+                <span className={styles.date}>
+                  {t('preset.systems', { count: preset.specs.length })}
+                </span>
+                <span className={styles.date}>{preset.description}</span>
+              </div>
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  className={`tap ${styles.action} ${installed ? '' : styles.primary}`}
+                  disabled={installed}
+                  onClick={() => installPreset(preset.slug)}
+                >
+                  {installed ? t('preset.installed') : t('preset.install')}
+                </button>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </>
   );

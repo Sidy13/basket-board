@@ -83,6 +83,7 @@ function parsePlay(raw: Raw): Play | null {
   if (!isString(raw.createdAt) || !isString(raw.updatedAt)) return null;
   if (raw.initialBallHolderId !== null && !isString(raw.initialBallHolderId)) return null;
   if (!Array.isArray(raw.players) || !Array.isArray(raw.actions)) return null;
+  if (raw.notes !== undefined && !isString(raw.notes)) return null;
   const players = raw.players.map(parsePlayer);
   const actions = raw.actions.map(parseAction);
   if (!players.every((p): p is Player => p !== null)) return null;
@@ -105,6 +106,7 @@ function parsePlay(raw: Raw): Play | null {
     players,
     initialBallHolderId: raw.initialBallHolderId,
     actions,
+    ...(isString(raw.notes) && raw.notes ? { notes: raw.notes } : {}),
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };
@@ -153,6 +155,7 @@ export function canonical(play: Play): Play {
     players: play.players.map(canonicalPlayer),
     initialBallHolderId: play.initialBallHolderId,
     actions: play.actions.map(canonicalAction),
+    ...(play.notes ? { notes: play.notes } : {}),
     createdAt: play.createdAt,
     updatedAt: play.updatedAt,
   };

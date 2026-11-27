@@ -234,7 +234,10 @@ export function removePlayer(play: Play, playerId: string): Result<Play> {
 }
 
 export function clearBoard(play: Play): Play {
-  return { ...play, players: [], actions: [], initialBallHolderId: null };
+  // Les notes expliquent le schéma effacé : elles partent avec lui.
+  const { notes, ...rest } = play;
+  void notes;
+  return { ...rest, players: [], actions: [], initialBallHolderId: null };
 }
 
 // --- Changement de terrain -------------------------------------------------------------

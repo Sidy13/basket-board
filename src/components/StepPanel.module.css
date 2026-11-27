@@ -117,3 +117,17 @@
 .issue:hover {
   background: rgb(185 28 28 / 0.08);
 }
+
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.notesText {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  white-space: pre-line;
+}
