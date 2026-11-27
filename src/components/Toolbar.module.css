@@ -1,90 +1,268 @@
-.toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 10px 16px;
+.header {
   background: var(--chrome);
   color: var(--chrome-text);
 }
-.title {
-  margin: 0 8px 0 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  white-space: nowrap;
+.topRow,
+.toolRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  /* 14 px entre les lignes repliées : les zones tactiles de 44 px ne se chevauchent pas. */
+  gap: 14px 10px;
+  min-height: 48px;
+  padding: 6px 14px;
+}
+.toolRow {
+  column-gap: 14px;
+  background: rgb(0 0 0 / 0.22);
 }
 .spacer {
   flex: 1;
 }
-.segmented,
-.group {
+
+/* --- Ligne du haut : application, système en cours, actions ------------------------- */
+.brand {
   display: flex;
-  padding: 3px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.1);
-}
-.segment,
-.button,
-.icon {
-  min-height: 40px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: inherit;
-  font: 600 0.88rem/1 var(--font);
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
-.icon {
-  min-width: 44px;
-  font-size: 1.3rem;
-}
-.icon:disabled {
-  opacity: 0.35;
-}
-.segment[aria-checked='true'],
-.button[aria-pressed='true'] {
-  background: var(--chrome-text);
-  color: var(--chrome);
-}
-.button {
-  border: 1px solid rgb(255 255 255 / 0.25);
-}
-.button[aria-pressed='true'] {
-  border-color: var(--chrome-text);
-}
-.button:hover:not([aria-pressed='true']),
-.icon:hover:not(:disabled),
-.segment:hover:not([aria-checked='true']) {
-  background: rgb(255 255 255 / 0.12);
-}
-.segment:disabled,
-.button:disabled {
-  opacity: 0.4;
+.logo {
+  display: flex;
+  color: var(--accent);
 }
 .system {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
+  padding-left: 12px;
+  border-left: 1px solid rgb(255 255 255 / 0.18);
 }
 .systemName {
-  max-width: 220px;
+  max-width: 260px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
-  color: rgb(255 255 255 / 0.85);
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: rgb(255 255 255 / 0.78);
 }
 .dirty {
-  color: var(--accent);
-  font-size: 0.8rem;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 .offline {
-  padding: 6px 10px;
+  padding: 4px 8px;
   border-radius: 999px;
   background: var(--accent);
   color: #1f2a37;
-  font: 700 0.8rem/1 var(--font);
+  font: 700 0.7rem/1 var(--font);
   white-space: nowrap;
+}
+
+/* Boutons d'action : les seuls à avoir un contour ou un fond plein. */
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: 650 0.8rem/1 var(--font);
+  white-space: nowrap;
+}
+.primary {
+  background: var(--accent);
+  color: #1f2a37;
+}
+.primary:hover:not(:disabled) {
+  background: #fbbf24;
+}
+.secondary {
+  border-color: rgb(255 255 255 / 0.3);
+  background: transparent;
+  color: inherit;
+}
+.secondary:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.1);
+}
+
+/* --- Ligne du bas : outils de dessin ------------------------------------------------ */
+/* Choix exclusif : une réglette sombre, l'outil actif est une pastille claire. */
+.tools {
+  display: flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.09);
+}
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: rgb(255 255 255 / 0.82);
+  font: 500 0.8rem/1 var(--font);
+  white-space: nowrap;
+}
+.toolIcon {
+  display: flex;
+}
+.tool[aria-checked='true'] {
+  background: var(--chrome-text);
+  color: var(--chrome);
+  font-weight: 700;
+}
+.tool:hover:not([aria-checked='true']):not(:disabled) {
+  background: rgb(255 255 255 / 0.1);
+}
+
+/* Mode activable : un interrupteur, pas un bouton. */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(255 255 255 / 0.82);
+  font: 500 0.8rem/1 var(--font);
+  white-space: nowrap;
+}
+.switch {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.25);
+  transition: background 0.15s;
+}
+.switch::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.toggle[aria-pressed='true'] .switch {
+  background: var(--accent);
+}
+.toggle[aria-pressed='true'] .switch::before {
+  transform: translateX(12px);
+}
+
+.history {
+  display: flex;
+  gap: 8px;
+}
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+}
+.iconButton:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.1);
+}
+
+/* Réglage du terrain : onglets soulignés. */
+.courts {
+  display: flex;
+  gap: 14px;
+}
+.court {
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(255 255 255 / 0.6);
+  font: 500 0.76rem/1 var(--font);
+  white-space: nowrap;
+}
+.court[aria-checked='true'] {
+  /* Ombre interne plutôt que bordure : la zone tactile reste centrée. */
+  box-shadow: inset 0 -2px 0 var(--accent);
+  color: #fff;
+  font-weight: 650;
+}
+
+/* Action destructive : discrète, rouge au survol. */
+.clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fca5a5;
+  font: 500 0.76rem/1 var(--font);
+  white-space: nowrap;
+}
+.clear:hover:not(:disabled) {
+  color: #fecaca;
+  text-decoration: underline;
+}
+
+.tool:disabled,
+.toggle:disabled,
+.iconButton:disabled,
+.court:disabled,
+.clear:disabled,
+.primary:disabled {
+  opacity: 0.35;
+}
+
+/* Tablette en portrait et petits écrans : la ligne des outils reste sur une ligne. */
+@media (max-width: 960px) {
+  .toolRow {
+    column-gap: 10px;
+    padding-inline: 10px;
+  }
+  .toolIcon,
+  .clearText {
+    display: none;
+  }
+  .tool {
+    padding: 0 9px;
+  }
+  .courts {
+    gap: 10px;
+  }
+}
+@media (max-width: 620px) {
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .system {
+    padding-left: 8px;
+  }
+  .systemName {
+    max-width: 90px;
+  }
 }

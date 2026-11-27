@@ -54,6 +54,21 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+/* --- Cible tactile (CLAUDE.md 10) ----------------------------------------------------
+   Bouton visuellement compact, zone touchable d'au moins 44 x 44 px : la zone invisible
+   déborde seulement quand le bouton est plus petit. Prévoir l'espace autour. */
+.tap {
+  position: relative;
+}
+.tap::after {
+  content: '';
+  position: absolute;
+  top: min(0px, calc((100% - 44px) / 2));
+  bottom: min(0px, calc((100% - 44px) / 2));
+  left: min(0px, calc((100% - 44px) / 2));
+  right: min(0px, calc((100% - 44px) / 2));
+}
+
 /* --- Impression / export PDF (décision 21) ------------------------------------------ */
 .print-root {
   display: none;

@@ -264,7 +264,8 @@ basket-board/
 │   │   ├── GhostToken.tsx     # Dernière position d'un joueur, poignée du tracé suivant
 │   │   ├── StrokePreview.tsx  # Aperçu du tracé en cours
 │   │   ├── StepBadge.tsx
-│   │   ├── Toolbar.tsx
+│   │   ├── Toolbar.tsx        # En-tête : application et actions en haut, outils de dessin dessous
+│   │   ├── Icon.tsx           # Icônes au trait de l'interface (SVG, décoratives)
 │   │   ├── PlayerPalette.tsx
 │   │   ├── StepPanel.tsx      # Liste des étapes et incohérences à corriger
 │   │   ├── PlaybackControls.tsx # Lecture, pause, reset, étape +/-, curseur, vitesse, courbes, quitter
@@ -1130,6 +1131,13 @@ sequenceDiagram
 - **Stockage durable** : au premier enregistrement d'un système, `navigator.storage.persist()` est demandé une fois, pour que le navigateur ne vide pas la bibliothèque quand il manque de place.
 - `base: './'` dans `vite.config.ts` : l'application et son service worker fonctionnent aussi dans un sous-dossier.
 
+### Interface : en-tête et bibliothèque
+
+- Nom de l'application affiché : **Basket Board** (en-tête, titre d'onglet, nom de l'application installée).
+- En-tête sur **deux lignes**. En haut, tout aligné à gauche : l'application, « Hors ligne » / « Installer », les actions **Bibliothèque** et **Enregistrer**, puis le titre du système (point orange si modifié). En dessous : outils, « Même étape », annuler / rétablir, puis à droite le terrain et « Effacer tout ».
+- **Un style par famille**, pour ne pas les confondre : bouton d'action (contour, ou fond orange pour l'action principale), outil de dessin (réglette avec pastille claire et icône), mode activable (interrupteur), réglage du terrain (onglets soulignés), action destructive (texte rouge discret). Même logique dans la bibliothèque : onglets soulignés, boutons compacts, formats d'export accolés sous « Exporter », actions secondaires en texte.
+- Sous 960 px de large, les icônes des outils et le libellé « Effacer tout » sont masqués (l'icône corbeille et le nom accessible restent).
+
 ```ts
 export interface PlaySummary {
   id: string;
@@ -1144,7 +1152,7 @@ export interface PlaySummary {
 
 ## 10. Accessibilité, ergonomie, performance
 
-- Cibles tactiles >= 44 px pour les jetons de joueurs et boutons.
+- Cibles tactiles >= 44 px pour les jetons de joueurs et boutons. Les boutons de l'interface sont **compacts à l'écran** (28 à 32 px de haut) : la classe globale `.tap` étend leur zone touchable à 44 x 44 px. Il faut garder la place autour (14 px entre deux lignes de boutons, largeur visible d'au moins 44 px pour des boutons accolés). `tests/e2e/touch-targets.spec.ts` le vérifie en paysage et en portrait.
 - Contraste suffisant entre équipes, ne pas reposer **uniquement** sur la couleur : les initiales de poste et le style de bordure doivent aussi distinguer les équipes. Exception assumée : l'affichage "Croix" (décision 2), choisi explicitement par le coach, ne distingue les équipes que par la couleur. Ce n'est jamais l'affichage par défaut, et le nom accessible de chaque jeton garde l'équipe et le poste.
 - Raccourcis clavier sur desktop : `Ctrl+Z`, `Ctrl+Shift+Z`, `Ctrl+S` (enregistrer), `Suppr`, `Échap`.
 - Interface utilisable en paysage et en portrait sur tablette.

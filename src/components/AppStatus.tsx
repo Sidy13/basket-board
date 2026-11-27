@@ -17,7 +17,7 @@ export function AppStatus() {
       {installable && (
         <button
           type="button"
-          className={styles.button}
+          className={`tap ${styles.secondary}`}
           title={t('pwa.installHint')}
           onClick={() => void install()}
         >

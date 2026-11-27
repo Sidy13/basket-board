@@ -9,8 +9,8 @@
 .drawer {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  width: min(560px, 100vw);
+  gap: 14px;
+  width: min(520px, 100vw);
   height: 100%;
   padding: 16px;
   overflow-y: auto;
@@ -24,91 +24,199 @@
 }
 .title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1rem;
+}
+.heading {
+  margin: 0;
+  font-size: 0.95rem;
 }
 .count {
   flex: 1;
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .close {
-  width: 44px;
-  height: 44px;
+  width: 30px;
+  height: 30px;
   border: 0;
-  border-radius: 10px;
-  background: var(--backdrop);
-  font-size: 1.1rem;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.95rem;
 }
-.tools {
+.close:hover {
+  background: var(--backdrop);
+}
+
+/* Onglets : texte souligné, à ne pas confondre avec les boutons. */
+.tabs {
+  display: flex;
+  flex: none;
+  gap: 22px;
+  border-bottom: 1px solid var(--border);
+}
+.tab {
+  height: 32px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: 600 0.82rem/1 var(--font);
+}
+.tab[aria-selected='true'] {
+  box-shadow: inset 0 -2px 0 var(--accent-strong);
+  color: var(--text);
+}
+
+/* Boutons : compacts à l'écran, 44 px au toucher (classe globale « tap »).
+   14 px entre les lignes pour que les zones tactiles ne se chevauchent pas. */
+.tools,
+.actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 14px 8px;
 }
 .tool,
 .action {
-  min-height: 44px;
-  padding: 0 12px;
+  height: 30px;
+  padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 7px;
   background: var(--surface);
   color: var(--text);
-  font: 600 0.85rem/1 var(--font);
+  font: 550 0.77rem/1 var(--font);
+  white-space: nowrap;
 }
-.tool:hover,
-.action:hover {
+.tool:hover:not(:disabled),
+.action:hover:not(:disabled) {
   background: var(--backdrop);
 }
-.search {
-  min-height: 44px;
-  padding: 0 12px;
+.primary,
+.primary:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: #fff;
+}
+.primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+/* Exports : un libellé de groupe, puis les formats accolés. */
+.groupLabel {
+  font: 700 0.68rem/1 var(--font);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.chips {
+  display: flex;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  font: 500 1rem/1 var(--font);
+  border-radius: 7px;
+}
+.chip {
+  height: 28px;
+  min-width: 52px;
+  padding: 0 12px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: 600 0.74rem/1 var(--font);
+}
+.chip:first-child {
+  border-left: 0;
+}
+.chip:hover {
+  background: var(--backdrop);
+}
+
+/* Actions secondaires et destructives : du texte simple. */
+.link {
+  height: 30px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: 500 0.75rem/1 var(--font);
+  white-space: nowrap;
+}
+.link:hover:not(:disabled) {
+  color: var(--text);
+  text-decoration: underline;
+}
+.dangerLink,
+.dangerLink:hover:not(:disabled) {
+  color: var(--danger);
+}
+.item .actions {
+  grid-column: 1 / -1;
+}
+.actionsSpacer {
+  flex: 1;
+}
+.back {
+  align-self: flex-start;
+}
+
+.search {
+  flex: none;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  /* 16 px : en dessous, l'iPad zoome sur le champ. */
+  font: 400 1rem/1 var(--font);
+}
+.search::placeholder {
+  font-size: 0.82rem;
 }
 .empty {
   margin: 0;
+  font-size: 0.82rem;
   color: var(--text-muted);
 }
 .list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .item {
   display: grid;
-  grid-template-columns: 96px 1fr;
-  gap: 6px 12px;
+  grid-template-columns: 56px 1fr;
+  gap: 10px 12px;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 10px;
 }
 .current {
   border-color: var(--accent-strong);
   box-shadow: 0 0 0 1px var(--accent-strong);
 }
 .thumb {
-  grid-row: span 2;
+  align-self: start;
   aspect-ratio: 1;
-  border-radius: 8px;
+  border-radius: 6px;
   overflow: hidden;
   background: var(--backdrop);
 }
 .info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 .name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 0.9rem;
 }
 .date {
-  font-size: 0.8rem;
+  font-size: 0.72rem;
   color: var(--text-muted);
 }
 .badges {
@@ -116,32 +224,15 @@
   gap: 6px;
 }
 .badge {
-  padding: 3px 8px;
-  border-radius: 6px;
+  padding: 2px 7px;
+  border-radius: 5px;
   background: var(--accent-strong);
   color: #fff;
-  font: 600 0.72rem/1 var(--font);
+  font: 600 0.66rem/1.2 var(--font);
 }
 .twin {
   background: #fef3c7;
   color: #92400e;
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.primary {
-  border-color: var(--accent-strong);
-  background: var(--accent-strong);
-  color: #fff;
-}
-.primary:hover {
-  background: var(--accent);
-}
-.danger {
-  border-color: var(--danger);
-  color: var(--danger);
 }
 .broken {
   grid-template-columns: 1fr;
@@ -149,59 +240,42 @@
   border-color: var(--warning);
 }
 .warning {
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   color: var(--warning);
-}
-.tabs {
-  display: flex;
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--backdrop);
-}
-.tab {
-  flex: 1;
-  min-height: 40px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--text);
-  font: 600 0.9rem/1 var(--font);
-}
-.tab[aria-selected='true'] {
-  background: var(--surface);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
 }
 .subtitle {
   margin: 4px 0 0;
-  font-size: 0.85rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 .order {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--text);
   color: var(--surface);
-  font: 700 0.85rem/1 var(--font);
+  font: 700 0.72rem/1 var(--font);
 }
 .row {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px;
+  min-height: 56px;
+  padding: 6px 8px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 10px;
 }
 .rowThumb {
   flex: none;
-  width: 64px;
-  height: 64px;
-  border-radius: 8px;
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
   overflow: hidden;
   background: var(--backdrop);
 }
@@ -211,26 +285,30 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 0.85rem;
   font-weight: 600;
 }
 .icon {
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 30px;
+  padding: 0;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 7px;
   background: var(--surface);
-  font-size: 1rem;
+  font-size: 0.85rem;
+}
+/* Deux flèches voisines : assez d'écart pour deux cibles de 44 px. */
+.icon + .icon {
+  margin-left: 2px;
 }
 .icon:disabled {
   opacity: 0.3;
-}
-.back {
-  align-self: flex-start;
 }
 .plain {
   grid-template-columns: 1fr;
 }
 .tool:disabled,
-.action:disabled {
+.action:disabled,
+.link:disabled {
   opacity: 0.4;
 }

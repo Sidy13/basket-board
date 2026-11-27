@@ -1,4 +1,6 @@
-# Ardoise tactique de basket
+# Basket Board
+
+L’ardoise tactique de basket.
 
 Application web qui remplace l'ardoise du coach : placer les joueurs (G, SG, F, PF, C), dessiner
 déplacements, passes et écrans numérotés par étape, puis **rejouer le système en animation**.

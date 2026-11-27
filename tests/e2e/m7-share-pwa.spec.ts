@@ -162,7 +162,11 @@ test.describe('application installable et hors ligne', () => {
     // Manifeste et icônes déclarés et servis.
     const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href');
     const manifest = await (await page.request.get(new URL(manifestHref!, PREVIEW).href)).json();
-    expect(manifest).toMatchObject({ short_name: 'Ardoise', display: 'standalone', lang: 'fr' });
+    expect(manifest).toMatchObject({
+      short_name: 'Basket Board',
+      display: 'standalone',
+      lang: 'fr',
+    });
     for (const icon of manifest.icons as { src: string }[]) {
       expect((await page.request.get(new URL(icon.src, `${PREVIEW}/`).href)).ok()).toBe(true);
     }

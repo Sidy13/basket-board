@@ -36,18 +36,18 @@ function PlaybookEditor({ playbook }: { playbook: Playbook }) {
     <>
       <button
         type="button"
-        className={`${styles.tool} ${styles.back}`}
+        className={`tap ${styles.link} ${styles.back}`}
         onClick={() => editPlaybook(null)}
       >
         ← {t('playbook.back')}
       </button>
-      <h3 className={styles.title} data-playbook-title="">
+      <h3 className={styles.heading} data-playbook-title="">
         {playbook.title}
       </h3>
       <div className={styles.tools}>
         <button
           type="button"
-          className={`${styles.tool} ${styles.primary}`}
+          className={`tap ${styles.tool} ${styles.primary}`}
           disabled={playbook.playIds.length === 0}
           onClick={() => void exportPlaybookPdf(playbook.id)}
         >
@@ -55,14 +55,14 @@ function PlaybookEditor({ playbook }: { playbook: Playbook }) {
         </button>
         <button
           type="button"
-          className={styles.tool}
+          className={`tap ${styles.tool}`}
           onClick={() => void renamePlaybookCmd(playbook.id)}
         >
           {t('library.rename')}
         </button>
         <button
           type="button"
-          className={`${styles.tool} ${styles.danger}`}
+          className={`tap ${styles.link} ${styles.dangerLink}`}
           onClick={() => void deletePlaybookCmd(playbook.id)}
         >
           {t('library.delete')}
@@ -86,7 +86,7 @@ function PlaybookEditor({ playbook }: { playbook: Playbook }) {
               <span className={styles.rowTitle}>{title}</span>
               <button
                 type="button"
-                className={styles.icon}
+                className={`tap ${styles.icon}`}
                 disabled={i === 0}
                 aria-label={t('playbook.moveUp', { title })}
                 onClick={() => movePlaybookItem(playbook.id, i, i - 1)}
@@ -95,7 +95,7 @@ function PlaybookEditor({ playbook }: { playbook: Playbook }) {
               </button>
               <button
                 type="button"
-                className={styles.icon}
+                className={`tap ${styles.icon}`}
                 disabled={i === last}
                 aria-label={t('playbook.moveDown', { title })}
                 onClick={() => movePlaybookItem(playbook.id, i, i + 1)}
@@ -104,7 +104,7 @@ function PlaybookEditor({ playbook }: { playbook: Playbook }) {
               </button>
               <button
                 type="button"
-                className={`${styles.action} ${styles.danger}`}
+                className={`tap ${styles.link} ${styles.dangerLink}`}
                 aria-label={t('playbook.remove', { title })}
                 onClick={() => removeFromPlaybook(playbook.id, id)}
               >
@@ -125,7 +125,7 @@ function PlaybookEditor({ playbook }: { playbook: Playbook }) {
               <span className={styles.rowTitle}>{title}</span>
               <button
                 type="button"
-                className={styles.action}
+                className={`tap ${styles.action}`}
                 aria-label={t('playbook.addAria', { title })}
                 onClick={() => addToPlaybook(playbook.id, [item.id])}
               >
@@ -152,7 +152,7 @@ export function PlaybooksTab() {
       <div className={styles.tools}>
         <button
           type="button"
-          className={`${styles.tool} ${styles.primary}`}
+          className={`tap ${styles.tool} ${styles.primary}`}
           onClick={() => void newPlaybook()}
         >
           + {t('playbook.new')}
@@ -179,14 +179,14 @@ export function PlaybooksTab() {
             <div className={styles.actions}>
               <button
                 type="button"
-                className={`${styles.action} ${styles.primary}`}
+                className={`tap ${styles.action} ${styles.primary}`}
                 onClick={() => editPlaybook(pb.id)}
               >
                 {t('playbook.open')}
               </button>
               <button
                 type="button"
-                className={styles.action}
+                className={`tap ${styles.action}`}
                 disabled={pb.playIds.length === 0}
                 onClick={() => void exportPlaybookPdf(pb.id)}
               >
@@ -194,7 +194,7 @@ export function PlaybooksTab() {
               </button>
               <button
                 type="button"
-                className={`${styles.action} ${styles.danger}`}
+                className={`tap ${styles.link} ${styles.dangerLink}`}
                 onClick={() => void deletePlaybookCmd(pb.id)}
               >
                 {t('library.delete')}

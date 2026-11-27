@@ -105,18 +105,18 @@
 }
 .segmented {
   display: flex;
-  padding: 3px;
-  border-radius: 12px;
+  padding: 2px;
+  border-radius: 9px;
   background: var(--backdrop);
 }
 .segment {
-  min-height: 40px;
-  padding: 0 14px;
+  height: 28px;
+  padding: 0 11px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 7px;
   background: transparent;
   color: var(--text);
-  font: 600 0.85rem/1 var(--font);
+  font: 550 0.77rem/1 var(--font);
 }
 .segment[aria-checked='true'] {
   background: var(--surface);

@@ -1,6 +1,6 @@
 {
-  "name": "Ardoise tactique de basket",
-  "short_name": "Ardoise",
+  "name": "Basket Board",
+  "short_name": "Basket Board",
   "description": "Ardoise numérique pour dessiner, animer et partager des systèmes de basket.",
   "lang": "fr",
   "start_url": "./",

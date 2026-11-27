@@ -1,5 +1,5 @@
 export const fr = {
-  'app.title': 'Ardoise tactique',
+  'app.title': 'Basket Board',
   'team.offense': 'Attaque',
   'team.defense': 'Défense',
   'position.G': 'Meneur',
@@ -85,6 +85,11 @@ export const fr = {
   'library.tabPlaybooks': 'Playbooks',
   'library.exportPdf': 'Exporter PDF',
   'library.exportVideo': 'Exporter vidéo',
+  'library.exportGroup': 'Exporter',
+  'library.formatJson': 'JSON',
+  'library.formatPng': 'PNG',
+  'library.formatPdf': 'PDF',
+  'library.formatVideo': 'Vidéo',
   'playbook.new': 'Nouveau playbook',
   'playbook.newTitle': 'Nouveau playbook',
   'playbook.renameTitle': 'Renommer le playbook',

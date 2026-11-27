@@ -37,7 +37,7 @@ function LibraryDrawer() {
           <span className={styles.count}>{t('library.count', { count: items.length })}</span>
           <button
             type="button"
-            className={styles.close}
+            className={`tap ${styles.close}`}
             aria-label={t('library.close')}
             onClick={close}
           >
@@ -51,7 +51,7 @@ function LibraryDrawer() {
               type="button"
               role="tab"
               aria-selected={tab === id}
-              className={styles.tab}
+              className={`tap ${styles.tab}`}
               onClick={() => setTab(id)}
             >
               {t(TAB_LABEL[id])}

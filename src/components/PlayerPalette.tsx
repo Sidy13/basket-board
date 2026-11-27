@@ -110,7 +110,7 @@ export function PlayerPalette() {
               type="button"
               role="radio"
               aria-checked={tokenStyle === style}
-              className={styles.segment}
+              className={`tap ${styles.segment}`}
               onClick={() => setTokenStyle(style)}
             >
               {t(`tokenStyle.${style}`)}

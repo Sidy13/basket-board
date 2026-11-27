@@ -19,10 +19,11 @@
 }
 .title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 .message {
   margin: 0;
+  font-size: 0.85rem;
   color: var(--text-muted);
   line-height: 1.4;
 }
@@ -34,11 +35,11 @@
   color: var(--text-muted);
 }
 .input {
-  min-height: 44px;
-  padding: 0 12px;
+  height: 36px;
+  padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  font: 500 1rem/1 var(--font);
+  border-radius: 8px;
+  font: 400 1rem/1 var(--font);
   color: var(--text);
 }
 .input:focus {
@@ -49,16 +50,16 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 14px 8px;
 }
 .choice {
-  min-height: 44px;
-  padding: 0 16px;
+  height: 32px;
+  padding: 0 13px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--surface);
   color: var(--text);
-  font: 600 0.92rem/1 var(--font);
+  font: 600 0.8rem/1 var(--font);
 }
 .primary {
   border-color: var(--accent-strong);

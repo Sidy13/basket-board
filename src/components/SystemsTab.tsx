@@ -18,6 +18,18 @@ import { t } from '../i18n';
 import { PlayThumbnail } from './PlayThumbnail';
 import styles from './LibraryPanel.module.css';
 
+/** Exports de l'ardoise en cours : libellé court dans le groupe, nom complet pour l'accessibilité. */
+const EXPORTS = [
+  { label: 'library.formatJson', name: 'library.exportJson', run: () => exportCurrentJson() },
+  { label: 'library.formatPng', name: 'library.exportPng', run: () => void exportCurrentPng() },
+  { label: 'library.formatPdf', name: 'library.exportPdf', run: () => void exportCurrentPdf() },
+  {
+    label: 'library.formatVideo',
+    name: 'library.exportVideo',
+    run: () => void exportCurrentVideo(),
+  },
+] as const;
+
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 
 /**
@@ -41,29 +53,40 @@ export function SystemsTab() {
   return (
     <>
       <div className={styles.tools}>
-        <button type="button" className={styles.tool} onClick={() => void newBoard()}>
+        <button type="button" className={`tap ${styles.tool}`} onClick={() => void newBoard()}>
           {t('library.new')}
         </button>
-        <button type="button" className={styles.tool} onClick={() => void saveAs()}>
+        <button type="button" className={`tap ${styles.tool}`} onClick={() => void saveAs()}>
           {t('library.saveAs')}
         </button>
-        <button type="button" className={styles.tool} onClick={() => fileInput.current?.click()}>
-          {t('library.importJson')}
-        </button>
-        <button type="button" className={styles.tool} onClick={exportCurrentJson}>
-          {t('library.exportJson')}
-        </button>
-        <button type="button" className={styles.tool} onClick={() => void exportCurrentPng()}>
-          {t('library.exportPng')}
-        </button>
-        <button type="button" className={styles.tool} onClick={() => void exportCurrentPdf()}>
-          {t('library.exportPdf')}
-        </button>
-        <button type="button" className={styles.tool} onClick={() => void exportCurrentVideo()}>
-          {t('library.exportVideo')}
-        </button>
-        <button type="button" className={styles.tool} onClick={() => void shareCurrent()}>
+        <button type="button" className={`tap ${styles.tool}`} onClick={() => void shareCurrent()}>
           {t('share.button')}
+        </button>
+      </div>
+      <div className={styles.tools}>
+        <span className={styles.groupLabel} aria-hidden="true">
+          {t('library.exportGroup')}
+        </span>
+        <div className={styles.chips} role="group" aria-label={t('library.exportGroup')}>
+          {EXPORTS.map(({ label, name, run }) => (
+            <button
+              key={name}
+              type="button"
+              className={`tap ${styles.chip}`}
+              aria-label={t(name)}
+              onClick={run}
+            >
+              {t(label)}
+            </button>
+          ))}
+        </div>
+        <span className={styles.actionsSpacer} />
+        <button
+          type="button"
+          className={`tap ${styles.link}`}
+          onClick={() => fileInput.current?.click()}
+        >
+          {t('library.importJson')}
         </button>
         <input
           ref={fileInput}
@@ -116,7 +139,7 @@ export function SystemsTab() {
                 <div className={styles.actions}>
                   <button
                     type="button"
-                    className={`${styles.action} ${styles.danger}`}
+                    className={`tap ${styles.link} ${styles.dangerLink}`}
                     onClick={() => void deleteSystem(item.id, title)}
                   >
                     {t('library.delete')}
@@ -154,35 +177,36 @@ export function SystemsTab() {
               <div className={styles.actions}>
                 <button
                   type="button"
-                  className={`${styles.action} ${styles.primary}`}
+                  className={`tap ${styles.action} ${styles.primary}`}
                   onClick={() => void openSystem(item.id)}
                 >
                   {t('library.open')}
                 </button>
                 <button
                   type="button"
-                  className={styles.action}
+                  className={`tap ${styles.action}`}
                   onClick={() => void openSystem(item.id, true)}
                 >
                   ▶ {t('library.review')}
                 </button>
+                <span className={styles.actionsSpacer} />
                 <button
                   type="button"
-                  className={styles.action}
+                  className={`tap ${styles.link}`}
                   onClick={() => duplicateSystem(item.id)}
                 >
                   {t('library.duplicate')}
                 </button>
                 <button
                   type="button"
-                  className={styles.action}
+                  className={`tap ${styles.link}`}
                   onClick={() => void renameSystem(item.id)}
                 >
                   {t('library.rename')}
                 </button>
                 <button
                   type="button"
-                  className={`${styles.action} ${styles.danger}`}
+                  className={`tap ${styles.link} ${styles.dangerLink}`}
                   onClick={() => void deleteSystem(item.id, title)}
                 >
                   {t('library.delete')}

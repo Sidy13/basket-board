@@ -54,7 +54,7 @@ function DialogBody({ request }: { request: DialogRequest }) {
             <button
               key={c.id}
               type={c === primary ? 'submit' : 'button'}
-              className={`${styles.choice} ${c.tone ? styles[c.tone] : ''}`}
+              className={`tap ${styles.choice} ${c.tone ? styles[c.tone] : ''}`}
               autoFocus={!request.input && i === 0}
               onClick={c === primary ? undefined : () => close({ choice: c.id, text })}
             >

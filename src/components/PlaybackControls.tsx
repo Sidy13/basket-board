@@ -45,7 +45,7 @@ export function PlaybackControls() {
         <>
           <button
             type="button"
-            className={styles.icon}
+            className={`tap ${styles.icon}`}
             aria-label={t('playback.rewind')}
             title={t('playback.rewind')}
             onClick={() => pb.seek(0)}
@@ -54,7 +54,7 @@ export function PlaybackControls() {
           </button>
           <button
             type="button"
-            className={styles.icon}
+            className={`tap ${styles.icon}`}
             aria-label={t('playback.prev')}
             title={t('playback.prev')}
             onClick={pb.prevStep}
@@ -65,7 +65,7 @@ export function PlaybackControls() {
       )}
       <button
         type="button"
-        className={styles.main}
+        className={`tap ${styles.main}`}
         disabled={!active && !hasActions}
         aria-label={mainLabel}
         onClick={pb.toggle}
@@ -77,7 +77,7 @@ export function PlaybackControls() {
         <>
           <button
             type="button"
-            className={styles.icon}
+            className={`tap ${styles.icon}`}
             aria-label={t('playback.next')}
             title={t('playback.next')}
             onClick={pb.nextStep}
@@ -106,7 +106,7 @@ export function PlaybackControls() {
             type="button"
             role="radio"
             aria-checked={speed === s}
-            className={styles.segment}
+            className={`tap ${styles.segment}`}
             onClick={() => pb.setSpeed(s)}
           >
             {t(SPEED_LABEL[s])}
@@ -117,7 +117,7 @@ export function PlaybackControls() {
         <>
           <button
             type="button"
-            className={styles.toggle}
+            className={`tap ${styles.toggle}`}
             aria-pressed={showPaths}
             onClick={() => pb.setShowPaths(!showPaths)}
           >
@@ -125,7 +125,7 @@ export function PlaybackControls() {
           </button>
           <span className={styles.spacer} />
           <span className={styles.badge}>{t('playback.readOnly')}</span>
-          <button type="button" className={styles.stop} onClick={pb.stop}>
+          <button type="button" className={`tap ${styles.stop}`} onClick={pb.stop}>
             ✕ {t('playback.stop')}
           </button>
         </>
