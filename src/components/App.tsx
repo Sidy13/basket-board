@@ -7,9 +7,11 @@ import { useLibraryStore } from '../store/libraryStore';
 import { useUiStore } from '../store/uiStore';
 import { Board } from './Board';
 import { Dialog } from './Dialog';
+import { ExportProgress } from './ExportProgress';
 import { LibraryPanel } from './LibraryPanel';
 import { PlaybackControls } from './PlaybackControls';
 import { PlayerPalette } from './PlayerPalette';
+import { PrintView } from './PrintView';
 import { SelectionPanel } from './SelectionPanel';
 import { StepPanel } from './StepPanel';
 import { Toast } from './Toast';
@@ -88,7 +90,9 @@ export function App() {
       </main>
       <LibraryPanel />
       <Dialog />
+      <ExportProgress />
       <Toast />
+      <PrintView />
     </div>
   );
 }

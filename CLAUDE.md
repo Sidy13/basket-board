@@ -44,6 +44,7 @@ Le coach (ou son staff) doit pouvoir, en quelques gestes :
 | Phase | Sous-division d'une étape : phase A (déplacements, dribbles, écrans), puis phase B (passes). |
 | Système | Synonyme coach d'une ardoise enregistrée (ex: "Horns", "Flex"). Dans le code, c'est un `Play`. |
 | Bibliothèque | Ensemble des systèmes enregistrés sur l'appareil. Permet de lister, rechercher, rouvrir, revoir (lecture), dupliquer, renommer et supprimer des systèmes. |
+| Playbook | Liste **ordonnée** de systèmes avec un titre (ex : « Attaque placée U15 »). Ne contient que des références : un système peut être dans plusieurs playbooks. S'exporte en un PDF (une page par système). |
 | Brouillon | Ardoise en cours d'édition. Elle est sauvegardée automatiquement pour ne rien perdre, mais n'entre dans la bibliothèque que par un enregistrement explicite. |
 
 ### Correspondance postes et numéros
@@ -95,10 +96,10 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 
 ### 3.2 Après le MVP
 
-- Export de la lecture animée en vidéo ou GIF.
-- Plusieurs ardoises regroupées en un "playbook" (dossiers / catégories dans la bibliothèque : attaque placée, sortie de touche, contre-attaque...).
+- Export de la lecture animée en vidéo (**livré en M6**, décision 22 ; GIF écarté).
+- Plusieurs ardoises regroupées en un "playbook" (**livré en M6** : playbooks ordonnés, décision 20).
 - Synchronisation de la bibliothèque entre appareils.
-- Export PDF multi-pages.
+- Export PDF multi-pages (**livré en M6** par l'impression du navigateur, décision 21).
 - Comptes utilisateurs et partage par lien.
 - Annotations texte libres.
 - Terrain NBA en plus de FIBA.
@@ -152,6 +153,13 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 30. "Revoir" un système depuis la bibliothèque l'ouvre en **lecture seule** et lance la lecture animée. Rien n'est réécrit dans la bibliothèque tant que le coach ne repasse pas en édition et n'enregistre pas.
 31. Une entrée illisible (JSON corrompu, `schemaVersion` inconnue) est signalée et isolée dans la liste, elle ne fait pas planter la bibliothèque.
 
+### Règles des playbooks
+
+32. Un playbook a un `id` unique, un titre **non vide** (après `trim`) et une liste **ordonnée** de systèmes, chacun **au plus une fois**. Seuls des systèmes existants peuvent y être ajoutés.
+33. Un système peut appartenir à plusieurs playbooks. Supprimer un système de la bibliothèque le **retire de tous les playbooks**, qui restent en place.
+34. Supprimer un playbook, ou en retirer un système, ne supprime **jamais** de système de la bibliothèque.
+35. L'ordre du playbook est l'**ordre des pages** du PDF exporté, précédées d'une couverture avec sommaire.
+
 ---
 
 ## 5. Stack technique et justification
@@ -203,6 +211,7 @@ basket-board/
 │   │   ├── steps.ts           # Normalisation / renumérotation des étapes
 │   │   ├── court.ts           # Dimensions FIBA en mètres (longueurs réelles)
 │   │   ├── arcLength.ts       # Longueurs cumulées et interpolation le long d'une courbe
+│   │   ├── playbook.ts        # Playbook : création, ajout, retrait, ordre, nettoyage, sérialisation (règles 32 à 35)
 │   │   ├── timeline.ts        # buildTimeline(play), sample(timeline, play, t), cursorAt, pur
 │   │   └── serialization.ts   # JSON <-> Play : version, migrations, forme canonique, contentKey
 │   ├── store/
@@ -211,6 +220,10 @@ basket-board/
 │   │   ├── libraryStore.ts    # Liste des systèmes, recherche, système ouvert, état "modifié"
 │   │   ├── libraryCommands.ts # Enregistrer, ouvrir, revoir, dupliquer, renommer, supprimer, import / export, brouillon auto
 │   │   ├── dialogStore.ts     # Boîtes de dialogue (choix à plusieurs boutons, saisie d'un titre)
+│   │   ├── playbookCommands.ts # Créer, renommer, supprimer un playbook ; ajouter, retirer, ordonner ses systèmes
+│   │   ├── exportCommands.ts  # Export PDF (impression) d'un playbook ou de l'ardoise, export vidéo de la lecture
+│   │   ├── printStore.ts      # Document à imprimer en cours
+│   │   ├── exportStore.ts     # Progression et annulation de l'export vidéo
 │   │   ├── commands.ts        # Enchaînements d'interface (confirmations, messages d'erreur)
 │   │   ├── strokeStore.ts     # Tracé en cours (aperçu isolé, redessiné à chaque pointermove)
 │   │   └── history.ts         # Undo / redo
@@ -222,7 +235,8 @@ basket-board/
 │   │   ├── stroke.ts          # Simplification et lissage des tracés
 │   │   ├── markers.ts         # Flèches, zigzag dribble, pointillé, barre d'écran
 │   │   ├── actionShapes.ts    # Géométrie d'affichage de chaque type d'action (trait, pointe, barre, pastille)
-│   │   └── picking.ts         # Joueur le plus proche d'un point (cible d'un écran)
+│   │   ├── picking.ts         # Joueur le plus proche d'un point (cible d'un écran)
+│   │   └── canvasFrame.ts     # Rendu d'une frame de lecture sur canvas 2D (export vidéo)
 │   ├── playback/
 │   │   ├── engine.ts          # Boucle requestAnimationFrame, horloge (dt plafonné), vitesse ; registre du rendu des frames
 │   │   └── playbackStore.ts   # État de lecture : idle / playing / paused / ended, t, vitesse, étape et phase en cours
@@ -244,13 +258,21 @@ basket-board/
 │   │   ├── PlayerPalette.tsx
 │   │   ├── StepPanel.tsx      # Liste des étapes et incohérences à corriger
 │   │   ├── PlaybackControls.tsx # Lecture, pause, reset, étape +/-, curseur, vitesse, courbes, quitter
-│   │   ├── LibraryPanel.tsx   # Liste des systèmes : rechercher, ouvrir, revoir, dupliquer, supprimer
-│   │   └── PlayThumbnail.tsx  # Miniature SVG calculée à partir du Play (rien n'est stocké en image)
+│   │   ├── LibraryPanel.tsx   # Tiroir Bibliothèque, onglets Systèmes / Playbooks
+│   │   ├── SystemsTab.tsx     # Systèmes : rechercher, ouvrir, revoir, dupliquer, renommer, supprimer, imports / exports
+│   │   ├── PlaybooksTab.tsx   # Playbooks : liste, création, détail (ordre, retrait, ajout), export PDF
+│   │   ├── PlayThumbnail.tsx  # Miniature SVG calculée à partir du Play (rien n'est stocké en image)
+│   │   ├── StaticBoard.tsx    # Ardoise figée (mêmes composants que le plateau, sans interaction) pour l'impression
+│   │   ├── StepLegend.tsx     # Légende écrite des étapes (« G : dribble », « Passe G → SG »)
+│   │   ├── PrintView.tsx      # Document imprimable : couverture + sommaire, une page par système
+│   │   └── ExportProgress.tsx # Progression de l'export vidéo, avec Annuler
 │   ├── persistence/
 │   │   ├── localStorage.ts    # Adaptateur clé / valeur injectable (clés préfixées, erreur de quota), mémoire pour les tests
 │   │   ├── library.ts         # Bibliothèque : list, get, save, remove + copyAs / renamed, recherche, titres en double
 │   │   ├── draft.ts           # Brouillon courant et préférences d'affichage
-│   │   └── exporters.ts       # PNG, JSON (PDF plus tard)
+│   │   ├── playbooks.ts       # Playbooks enregistrés (basket-board:playbook:<id>)
+│   │   ├── video.ts           # Enregistrement vidéo : canvas + MediaRecorder (MP4 ou WebM)
+│   │   └── exporters.ts       # PNG, JSON, téléchargement
 │   ├── i18n/
 │   └── main.tsx
 ├── tests/
@@ -415,6 +437,16 @@ export interface Play {
   createdAt: string; // ISO 8601
   updatedAt: string;
 }
+
+// Playbook (M6) : schéma séparé, il ne référence les systèmes que par leur id.
+export interface Playbook {
+  schemaVersion: 1;
+  id: string;
+  title: string; // non vide
+  playIds: string[]; // ordre des pages, sans doublon
+  createdAt: string;
+  updatedAt: string;
+}
 ```
 
 ### 7.3 Diagramme de classes
@@ -477,6 +509,16 @@ classDiagram
         +string targetPlayerId
     }
 
+    class Playbook {
+        +string id
+        +string title
+        +string[] playIds
+        +addPlays(ids)
+        +removePlay(id)
+        +movePlay(from, to)
+    }
+
+    Playbook "*" o-- "*" Play : systèmes ordonnés (par id)
     Play "1" *-- "1" CourtConfig
     Play "1" *-- "0..10" Player
     Play "1" *-- "0..*" Action
@@ -1008,6 +1050,13 @@ sequenceDiagram
 - Les confirmations à trois choix (enregistrer / abandonner / annuler) passent par `dialogStore` et `Dialog.tsx`, pas par `window.confirm`.
 - Si le stockage du navigateur est indisponible, l'application fonctionne sans persistance (stockage en mémoire).
 
+### Playbooks, PDF et vidéo (M6)
+
+- **Playbooks** : clé `basket-board:playbook:<id>`, sans index (ils sont peu nombreux), un playbook illisible est ignoré. Onglet « Playbooks » de la bibliothèque : créer (titre obligatoire), ouvrir le détail, ordonner avec ↑ / ↓ (cibles de 44 px, plus fiable au doigt qu'un glisser), retirer, ajouter des systèmes, renommer, supprimer, exporter en PDF. Supprimer un système appelle `prunePlays` sur chaque playbook (règle 33).
+- **PDF** (décision 21) : `PrintView` est rendu dans un portail, invisible à l'écran. `exportCommands.print` l'affiche, attend deux frames, met le titre du playbook dans `document.title` (nom du fichier proposé), puis appelle `window.print()`. Le coach choisit « Enregistrer en PDF ». À `afterprint`, le document imprimable disparaît. Les styles sont dans `global.css` (`@media print`, A4 portrait, une page par système, `print-color-adjust: exact`). Chaque page montre le titre, l'ardoise figée (`StaticBoard`, mêmes composants que le plateau) et la légende écrite des étapes. Un système illisible est sauté, avec un message.
+- **Export PDF de l'ardoise courante** : même mécanisme, une seule page, sans couverture.
+- **Vidéo** (décision 22) : `canvasFrame.drawFrame` redessine la lecture sur un canvas 2D (mêmes formes, `Path2D` sur les chemins SVG, couleurs lues dans les variables CSS, titre et « Étape n / N » en haut). `video.recordVideo` capture le canvas (`captureStream`) avec `MediaRecorder`, **en temps réel**, avec 0,6 s de pose avant et 1,2 s après. Le format est MP4 si le navigateur le produit (Safari, iPad), sinon WebM. L'export est refusé si l'ardoise est vide ou a des actions « À corriger ». Une fenêtre montre la progression et permet d'annuler.
+
 ```ts
 export interface PlaySummary {
   id: string;
@@ -1077,6 +1126,9 @@ npm run format       # Prettier
 | 17 | La courbe d'un écran déplace-t-elle le poseur pour la suite ? | **Tranché** : oui, le poseur reste à l'emplacement de l'écran (règle 10) |
 | 18 | Supprimer un joueur ciblé par un écran : supprimer l'écran ou retirer la cible ? | **Tranché** : l'écran est gardé, seule la cible est retirée |
 | 19 | Outil Dribble séparé ou dribble déduit ? | **Tranché** : pas d'outil Dribble ; un déplacement du porteur est un dribble, recalculé après chaque modification (règle 7) |
+| 20 | Playbook : catégories (dossiers) ou listes ordonnées ? | **Tranché (M6)** : listes ordonnées de systèmes, un système peut être dans plusieurs playbooks (règles 32 à 35) |
+| 21 | Export PDF : impression du navigateur ou bibliothèque (jsPDF) ? | **Tranché (M6)** : impression du navigateur (« Enregistrer en PDF »), aucune dépendance, rendu vectoriel |
+| 22 | Export de la lecture : vidéo, GIF ou les deux ? | **Tranché (M6)** : vidéo par `MediaRecorder` (MP4 ou WebM selon le navigateur), aucune dépendance |
 
 Si une de ces décisions bloque un développement, **demande** au lieu de choisir silencieusement.
 

@@ -1,6 +1,7 @@
 // Enchaînements d'interface de la bibliothèque (CLAUDE.md 8.10, règles 25 à 31) :
 // enregistrer, ouvrir, revoir, dupliquer, renommer, supprimer, importer / exporter, brouillon auto.
 import { createEmptyPlay } from '../domain/play';
+import { prunePlays } from '../domain/playbook';
 import type { Play } from '../domain/types';
 import { t } from '../i18n';
 import { usePlaybackStore } from '../playback/playbackStore';
@@ -10,7 +11,7 @@ import { copyAs, normalizeTitle, renamed } from '../persistence/library';
 import { StorageQuotaError } from '../persistence/localStorage';
 import { boardSvg } from '../rendering/boardHandle';
 import { openDialog } from './dialogStore';
-import { isDirty, library, storage, useLibraryStore } from './libraryStore';
+import { isDirty, library, playbookStore, storage, useLibraryStore } from './libraryStore';
 import { newId, usePlayStore } from './playStore';
 import { useUiStore } from './uiStore';
 
@@ -18,12 +19,12 @@ const nowIso = () => new Date().toISOString();
 const notify = (...args: Parameters<ReturnType<typeof useUiStore.getState>['notify']>) =>
   useUiStore.getState().notify(...args);
 
-function reportStorageError(e: unknown): void {
+export function reportStorageError(e: unknown): void {
   notify(e instanceof StorageQuotaError ? 'library.quota' : 'library.storageError');
 }
 
-/** Titre obligatoire (règle 28) : redemande tant qu'il est vide, null si le coach annule. */
-async function askTitle(title: string, initial: string): Promise<string | null> {
+/** Titre obligatoire (règles 28 et 32) : redemande tant qu'il est vide, null si le coach annule. */
+export async function askTitle(title: string, initial: string): Promise<string | null> {
   let value = initial;
   let message: string | undefined;
   for (;;) {
@@ -186,6 +187,18 @@ export async function deleteSystem(id: string, title: string): Promise<void> {
   });
   if (r.choice !== 'delete') return;
   library.remove(id);
+  // Règle 33 : le système disparaît aussi des playbooks qui le contenaient.
+  const existing = new Set(library.list().map((i) => i.id));
+  for (const pb of playbookStore.list()) {
+    const pruned = prunePlays(pb, existing);
+    if (pruned !== pb) {
+      try {
+        playbookStore.save(pruned);
+      } catch (e) {
+        reportStorageError(e);
+      }
+    }
+  }
   const lib = useLibraryStore.getState();
   // Le système ouvert n'existe plus : l'ardoise redevient un brouillon non enregistré.
   if (lib.openId === id) lib.markOpen(null, null);

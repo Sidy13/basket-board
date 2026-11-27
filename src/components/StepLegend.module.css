@@ -1,0 +1,29 @@
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5mm;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11pt;
+}
+.step {
+  display: flex;
+  align-items: baseline;
+  gap: 3mm;
+}
+.number {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 6mm;
+  height: 6mm;
+  border: 0.4mm solid #17202b;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 9pt;
+}
+.empty {
+  margin: 0;
+  font-style: italic;
+}

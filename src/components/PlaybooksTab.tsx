@@ -1,0 +1,208 @@
+import { useMemo } from 'react';
+import type { Playbook } from '../domain/playbook';
+import { exportPlaybookPdf } from '../store/exportCommands';
+import { library, useLibraryStore } from '../store/libraryStore';
+import {
+  addToPlaybook,
+  deletePlaybookCmd,
+  movePlaybookItem,
+  newPlaybook,
+  removeFromPlaybook,
+  renamePlaybookCmd,
+} from '../store/playbookCommands';
+import { t } from '../i18n';
+import { PlayThumbnail } from './PlayThumbnail';
+import styles from './LibraryPanel.module.css';
+
+const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+
+/** Détail d'un playbook : ordre des pages (règle 35), retrait, ajout de systèmes, export PDF. */
+function PlaybookEditor({ playbook }: { playbook: Playbook }) {
+  const items = useLibraryStore((s) => s.items);
+  const editPlaybook = useLibraryStore((s) => s.editPlaybook);
+  const plays = useMemo(
+    () => new Map(items.map((i) => [i.id, library.get(i.id)] as const)),
+    [items],
+  );
+  const titleOf = (id: string) => {
+    const r = plays.get(id);
+    return r?.ok ? r.value.title || t('library.untitled') : id;
+  };
+  const inside = new Set(playbook.playIds);
+  const addable = items.filter((i) => i.summary && !inside.has(i.id));
+  const last = playbook.playIds.length - 1;
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`${styles.tool} ${styles.back}`}
+        onClick={() => editPlaybook(null)}
+      >
+        ← {t('playbook.back')}
+      </button>
+      <h3 className={styles.title} data-playbook-title="">
+        {playbook.title}
+      </h3>
+      <div className={styles.tools}>
+        <button
+          type="button"
+          className={`${styles.tool} ${styles.primary}`}
+          disabled={playbook.playIds.length === 0}
+          onClick={() => void exportPlaybookPdf(playbook.id)}
+        >
+          {t('library.exportPdf')}
+        </button>
+        <button
+          type="button"
+          className={styles.tool}
+          onClick={() => void renamePlaybookCmd(playbook.id)}
+        >
+          {t('library.rename')}
+        </button>
+        <button
+          type="button"
+          className={`${styles.tool} ${styles.danger}`}
+          onClick={() => void deletePlaybookCmd(playbook.id)}
+        >
+          {t('library.delete')}
+        </button>
+      </div>
+
+      <h4 className={styles.subtitle}>{t('playbook.contents')}</h4>
+      {playbook.playIds.length === 0 && <p className={styles.empty}>{t('playbook.noPlays')}</p>}
+      <ol className={styles.list} aria-label={t('playbook.contents')}>
+        {playbook.playIds.map((id, i) => {
+          const r = plays.get(id);
+          const title = titleOf(id);
+          return (
+            <li key={id} className={styles.row} data-playbook-play={id}>
+              <span className={styles.order}>{i + 1}</span>
+              <div className={styles.rowThumb}>
+                {r?.ok && (
+                  <PlayThumbnail play={r.value} label={t('library.thumbnail', { title })} />
+                )}
+              </div>
+              <span className={styles.rowTitle}>{title}</span>
+              <button
+                type="button"
+                className={styles.icon}
+                disabled={i === 0}
+                aria-label={t('playbook.moveUp', { title })}
+                onClick={() => movePlaybookItem(playbook.id, i, i - 1)}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className={styles.icon}
+                disabled={i === last}
+                aria-label={t('playbook.moveDown', { title })}
+                onClick={() => movePlaybookItem(playbook.id, i, i + 1)}
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                className={`${styles.action} ${styles.danger}`}
+                aria-label={t('playbook.remove', { title })}
+                onClick={() => removeFromPlaybook(playbook.id, id)}
+              >
+                {t('playbook.removeShort')}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      <h4 className={styles.subtitle}>{t('playbook.addTitle')}</h4>
+      {addable.length === 0 && <p className={styles.empty}>{t('playbook.allAdded')}</p>}
+      <ul className={styles.list} aria-label={t('playbook.addTitle')}>
+        {addable.map((item) => {
+          const title = item.summary?.title || t('library.untitled');
+          return (
+            <li key={item.id} className={styles.row}>
+              <span className={styles.rowTitle}>{title}</span>
+              <button
+                type="button"
+                className={styles.action}
+                aria-label={t('playbook.addAria', { title })}
+                onClick={() => addToPlaybook(playbook.id, [item.id])}
+              >
+                + {t('playbook.add')}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+/** Onglet Playbooks : liste, création, ou détail du playbook ouvert. */
+export function PlaybooksTab() {
+  const playbooks = useLibraryStore((s) => s.playbooks);
+  const editingId = useLibraryStore((s) => s.editingPlaybookId);
+  const editPlaybook = useLibraryStore((s) => s.editPlaybook);
+  const editing = playbooks.find((p) => p.id === editingId);
+  if (editing) return <PlaybookEditor playbook={editing} />;
+
+  return (
+    <>
+      <div className={styles.tools}>
+        <button
+          type="button"
+          className={`${styles.tool} ${styles.primary}`}
+          onClick={() => void newPlaybook()}
+        >
+          + {t('playbook.new')}
+        </button>
+      </div>
+      {playbooks.length === 0 && <p className={styles.empty}>{t('playbook.empty')}</p>}
+      <ul className={styles.list}>
+        {playbooks.map((pb) => (
+          <li
+            key={pb.id}
+            className={`${styles.item} ${styles.plain}`}
+            data-playbook-id={pb.id}
+            aria-label={pb.title}
+          >
+            <div className={styles.info}>
+              <strong className={styles.name}>{pb.title}</strong>
+              <span className={styles.date}>
+                {t('playbook.meta', {
+                  count: pb.playIds.length,
+                  date: dateFormat.format(new Date(pb.updatedAt)),
+                })}
+              </span>
+            </div>
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={`${styles.action} ${styles.primary}`}
+                onClick={() => editPlaybook(pb.id)}
+              >
+                {t('playbook.open')}
+              </button>
+              <button
+                type="button"
+                className={styles.action}
+                disabled={pb.playIds.length === 0}
+                onClick={() => void exportPlaybookPdf(pb.id)}
+              >
+                {t('library.exportPdf')}
+              </button>
+              <button
+                type="button"
+                className={`${styles.action} ${styles.danger}`}
+                onClick={() => void deletePlaybookCmd(pb.id)}
+              >
+                {t('library.delete')}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
