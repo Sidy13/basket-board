@@ -10,6 +10,7 @@ import {
   pickVideoType,
 } from '../persistence/video';
 import { canvasSize, createScene, drawFrame, readColors } from '../rendering/canvasFrame';
+import { openDialog } from './dialogStore';
 import { useExportStore } from './exportStore';
 import { library, playbookStore } from './libraryStore';
 import { usePlayStore } from './playStore';
@@ -83,7 +84,21 @@ export async function exportCurrentVideo(): Promise<void> {
     return;
   }
 
-  const { width, height } = canvasSize(play);
+  const choice = await openDialog({
+    title: t('video.optionsTitle'),
+    message: t('video.optionsMessage'),
+    choices: [
+      { id: 'with', label: t('video.withCurves'), tone: 'primary' },
+      { id: 'without', label: t('video.withoutCurves') },
+      { id: 'cancel', label: t('dialog.cancel') },
+    ],
+  });
+  if (choice.choice !== 'with' && choice.choice !== 'without') return;
+  const showCurves = choice.choice === 'with';
+  // Un second export a pu démarrer pendant que la boîte était ouverte.
+  if (useExportStore.getState().progress !== null) return;
+
+  const { width, height } = canvasSize(play, showCurves);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -98,7 +113,9 @@ export async function exportCurrentVideo(): Promise<void> {
   }
   const scene = createScene(play, timeline, {
     tokenStyle: useUiStore.getState().tokenStyle,
+    showCurves,
     colors: readColors(),
+    legendLabel: (type) => t(`action.${type}`),
     stepLabel: (step, total) => t('video.stepOf', { step, total }),
   });
   const controller = new AbortController();

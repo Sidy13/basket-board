@@ -10,6 +10,7 @@ const PATHS = {
   screen: 'M5 20L15 9M10.500 5l8.500 8',
   undo: 'M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-2',
   redo: 'M15 5l5 5-5 5M20 10H10a6 6 0 0 0 0 12h2',
+  upload: 'M12 16V4M7 9l5-5 5 5M4 15v5h16v-5',
   trash: 'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5',
 } as const;
 

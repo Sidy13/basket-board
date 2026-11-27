@@ -1,11 +1,12 @@
 // Rendu d'une frame de lecture sur un canvas 2D (export vidéo, décision 22). Mêmes formes que
 // le plateau SVG (Path2D accepte les chemins SVG), mêmes couleurs (variables CSS du thème).
 import { cursorAt, sample, type Timeline } from '../domain/timeline';
-import type { Action, Play, Point } from '../domain/types';
+import type { Action, ActionType, Play, Point } from '../domain/types';
 import { actionShape, type ActionShape } from './actionShapes';
 import { COURT_MARGIN, COURT_SIZE, TOKEN_RADIUS, toMeters } from './coords';
 import { freeThrowDashedArc, halfCourtPaths, FIBA, HALF_TRANSFORMS } from './court/fiba';
 import { BADGE_RADIUS, crossPath } from './markers';
+import { LEGEND_HEIGHT, legendSample, legendTypes, SAMPLE_LENGTH } from './videoLegend';
 import { tokenText, type TokenStyle } from './tokenText';
 
 export interface FrameColors {
@@ -46,6 +47,9 @@ export interface VideoScene {
   timeline: Timeline;
   shapes: { action: Action; shape: ActionShape }[];
   tokenStyle: TokenStyle;
+  /** Vidéo avec ou sans les courbes (et, avec elles, la légende en bas). */
+  showCurves: boolean;
+  legend: { type: ActionType; label: string }[];
   colors: FrameColors;
   /** Pixels par mètre. */
   scale: number;
@@ -55,29 +59,43 @@ export interface VideoScene {
 
 export const VIDEO_PX_PER_METER = 48;
 
+/** La légende n'a de sens qu'avec les courbes, et s'il y a au moins une action. */
+export const hasLegend = (play: Play, showCurves: boolean): boolean =>
+  showCurves && play.actions.length > 0;
+
 /** Taille du canvas (paire, exigée par les encodeurs vidéo). */
 export function canvasSize(
   play: Play,
+  showCurves: boolean,
   scale = VIDEO_PX_PER_METER,
 ): { width: number; height: number } {
   const { w, h } = COURT_SIZE[play.court.type];
+  const legend = hasLegend(play, showCurves) ? LEGEND_HEIGHT : 0;
   const even = (n: number) => Math.ceil(n / 2) * 2;
   return {
     width: even((w + 2 * COURT_MARGIN) * scale),
-    height: even((h + 2 * COURT_MARGIN) * scale),
+    height: even((h + 2 * COURT_MARGIN + legend) * scale),
   };
 }
 
 export function createScene(
   play: Play,
   timeline: Timeline,
-  options: Pick<VideoScene, 'tokenStyle' | 'colors' | 'stepLabel'> & { scale?: number },
+  options: Pick<VideoScene, 'tokenStyle' | 'showCurves' | 'colors' | 'stepLabel'> & {
+    /** Libellé d'un type d'action dans la légende. */
+    legendLabel: (type: ActionType) => string;
+    scale?: number;
+  },
 ): VideoScene {
   const shapes = play.actions.flatMap((action) => {
     const shape = actionShape(play, action, play.court.type);
     return shape ? [{ action, shape }] : [];
   });
-  return { play, timeline, shapes, scale: options.scale ?? VIDEO_PX_PER_METER, ...options };
+  const { legendLabel, scale = VIDEO_PX_PER_METER, ...rest } = options;
+  const legend = hasLegend(play, rest.showCurves)
+    ? legendTypes(play).map((type) => ({ type, label: legendLabel(type) }))
+    : [];
+  return { play, timeline, shapes, legend, scale, ...rest };
 }
 
 const HALF_PATHS = halfCourtPaths().map((d) => new Path2D(d));
@@ -271,6 +289,54 @@ function drawBall(ctx: CanvasRenderingContext2D, scene: VideoScene, ball: Point 
   ctx.restore();
 }
 
+const fontOf = (px: number) =>
+  `700 ${Math.round(px)}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`;
+
+/** Bandeau sous le terrain : un trait d'exemple et son nom, répartis sur la largeur. */
+function drawLegend(ctx: CanvasRenderingContext2D, scene: VideoScene): void {
+  if (scene.legend.length === 0) return;
+  const { colors, scale } = scene;
+  const { w, h } = COURT_SIZE[scene.play.court.type];
+  const y = h + COURT_MARGIN + LEGEND_HEIGHT / 2;
+  const size = 0.42;
+  const gap = 0.25;
+  ctx.font = fontOf(size * scale);
+  const widths = scene.legend.map(
+    (item) => SAMPLE_LENGTH + gap + ctx.measureText(item.label).width / scale,
+  );
+  const used = widths.reduce((sum, n) => sum + n, 0);
+  const gaps = scene.legend.length - 1;
+  // Les quatre types sur un demi-terrain : on resserre pour rester dans l'image.
+  const room = w + 2 * COURT_MARGIN - 0.4;
+  const space = gaps > 0 ? Math.min(0.9, Math.max(0.3, (room - used) / gaps)) : 0;
+  const total = used + space * gaps;
+  let x = (w - total) / 2;
+  scene.legend.forEach((item, i) => {
+    const sample = legendSample(item.type);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = colors.text;
+    ctx.fillStyle = colors.text;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = item.type === 'dribble' ? 0.09 : 0.11;
+    if (item.type === 'pass') ctx.setLineDash([0.24, 0.17]);
+    ctx.stroke(new Path2D(sample.line));
+    ctx.setLineDash([]);
+    if (sample.head) polygon(ctx, sample.head);
+    if (sample.bar) {
+      ctx.lineWidth = 0.15;
+      ctx.beginPath();
+      ctx.moveTo(sample.bar[0].x, sample.bar[0].y);
+      ctx.lineTo(sample.bar[1].x, sample.bar[1].y);
+      ctx.stroke();
+    }
+    ctx.restore();
+    text(ctx, scene, item.label, { x: x + SAMPLE_LENGTH + gap, y }, size, colors.text, 'left');
+    x += widths[i]! + space;
+  });
+}
+
 /** Dessine l'ardoise à l'instant t de la lecture (mêmes règles que le plateau, CLAUDE.md 9). */
 export function drawFrame(ctx: CanvasRenderingContext2D, scene: VideoScene, t: number): void {
   const { width, height } = ctx.canvas;
@@ -289,11 +355,12 @@ export function drawFrame(ctx: CanvasRenderingContext2D, scene: VideoScene, t: n
   };
   // Règle 22 : la barre d'écran n'apparaît qu'à la fin de la courbe du poseur.
   const hideBarAt = cursor && cursor.phase === 'A' ? cursor.step : null;
-  drawActions(ctx, scene, stateOf, hideBarAt);
+  if (scene.showCurves) drawActions(ctx, scene, stateOf, hideBarAt);
 
   const frame = sample(scene.timeline, scene.play, t);
   drawTokens(ctx, scene, frame.players);
   drawBall(ctx, scene, frame.ball);
+  drawLegend(ctx, scene);
 
   const total = scene.timeline.stepBounds.length;
   const { w } = COURT_SIZE[scene.play.court.type];

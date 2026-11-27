@@ -15,6 +15,7 @@ import {
 } from '../store/libraryCommands';
 import { shareCurrent } from '../store/shareCommands';
 import { t } from '../i18n';
+import { Icon } from './Icon';
 import { PlayThumbnail } from './PlayThumbnail';
 import styles from './LibraryPanel.module.css';
 
@@ -83,9 +84,10 @@ export function SystemsTab() {
         <span className={styles.actionsSpacer} />
         <button
           type="button"
-          className={`tap ${styles.link}`}
+          className={`tap ${styles.tool} ${styles.import}`}
           onClick={() => fileInput.current?.click()}
         >
+          <Icon name="upload" size={14} />
           {t('library.importJson')}
         </button>
         <input

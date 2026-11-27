@@ -250,6 +250,7 @@ basket-board/
 │   │   ├── actionShapes.ts    # Géométrie d'affichage de chaque type d'action (trait, pointe, barre, pastille)
 │   │   ├── picking.ts         # Joueur le plus proche d'un point (cible d'un écran)
 │   │   ├── tokenText.ts       # Affichage des joueurs : TokenStyle, numéro du poste, texte du jeton
+│   │   ├── videoLegend.ts     # Légende des tracés en bas de la vidéo (types présents seulement)
 │   │   └── canvasFrame.ts     # Rendu d'une frame de lecture sur canvas 2D (export vidéo)
 │   ├── playback/
 │   │   ├── engine.ts          # Boucle requestAnimationFrame, horloge (dt plafonné), vitesse ; registre du rendu des frames
@@ -1145,7 +1146,7 @@ Réglage d'affichage (`uiStore.stepView` : `'all' | 'none' | n`), absent du mod�
 - **Playbooks** : clé `basket-board:playbook:<id>`, sans index (ils sont peu nombreux), un playbook illisible est ignoré. Onglet « Playbooks » de la bibliothèque : créer (titre obligatoire), ouvrir le détail, ordonner avec ↑ / ↓ (cibles de 44 px, plus fiable au doigt qu'un glisser), retirer, ajouter des systèmes, renommer, supprimer, exporter en PDF. Supprimer un système appelle `prunePlays` sur chaque playbook (règle 33).
 - **PDF** (décision 21) : `PrintView` est rendu dans un portail, invisible à l'écran. `exportCommands.print` l'affiche, attend deux frames, met le titre du playbook dans `document.title` (nom du fichier proposé), puis appelle `window.print()`. Le coach choisit « Enregistrer en PDF ». À `afterprint`, le document imprimable disparaît. Les styles sont dans `global.css` (`@media print`, A4 portrait, une page par système, `print-color-adjust: exact`). Chaque page montre le titre, l'ardoise figée (`StaticBoard`, mêmes composants que le plateau) et la légende écrite des étapes. Un système illisible est sauté, avec un message.
 - **Export PDF de l'ardoise courante** : même mécanisme, une seule page, sans couverture.
-- **Vidéo** (décision 22) : `canvasFrame.drawFrame` redessine la lecture sur un canvas 2D (mêmes formes, `Path2D` sur les chemins SVG, couleurs lues dans les variables CSS, titre et « Étape n / N » en haut). `video.recordVideo` capture le canvas (`captureStream`) avec `MediaRecorder`, **en temps réel**, avec 0,6 s de pose avant et 1,2 s après. Le format est MP4 si le navigateur le produit (Safari, iPad), sinon WebM. L'export est refusé si l'ardoise est vide ou a des actions « À corriger ». Une fenêtre montre la progression et permet d'annuler.
+- **Vidéo** (décision 22) : `canvasFrame.drawFrame` redessine la lecture sur un canvas 2D (mêmes formes, `Path2D` sur les chemins SVG, couleurs lues dans les variables CSS, titre et « Étape n / N » en haut). `video.recordVideo` capture le canvas (`captureStream`) avec `MediaRecorder`, **en temps réel**, avec 0,6 s de pose avant et 1,2 s après. Le format est MP4 si le navigateur le produit (Safari, iPad), sinon WebM. L'export est refusé si l'ardoise est vide ou a des actions « À corriger ». Avant d'enregistrer, une boîte propose **« Avec les courbes »** ou **« Sans les courbes »** (sans : ni courbes, ni pastilles, ni barres d'écran ; joueurs et balle seulement). Avec les courbes, un bandeau en bas de la vidéo donne la **légende des tracés** (`rendering/videoLegend.ts`) : uniquement les types **présents dans le système**, dessinés avec les mêmes marqueurs que le plateau ; il est absent sans les courbes. Une fenêtre montre la progression et permet d'annuler.
 
 ### PWA et partage (M7)
 
@@ -1163,7 +1164,7 @@ Réglage d'affichage (`uiStore.stepView` : `'all' | 'none' | n`), absent du mod�
 
 - Nom de l'application affiché : **Basket Board** (en-tête, titre d'onglet, nom de l'application installée).
 - En-tête sur **deux lignes**. En haut, tout aligné à gauche : l'application, « Hors ligne » / « Installer », les actions **Bibliothèque** et **Enregistrer**, puis le titre du système (point orange si modifié). En dessous : outils, « Même étape », annuler / rétablir, puis à droite le terrain et « Effacer tout ».
-- **Un style par famille**, pour ne pas les confondre : bouton d'action (contour, ou fond orange pour l'action principale), outil de dessin (réglette avec pastille claire et icône), mode activable (interrupteur), réglage du terrain (onglets soulignés), action destructive (texte rouge discret). Même logique dans la bibliothèque : onglets soulignés, boutons compacts, formats d'export accolés sous « Exporter », actions secondaires en texte.
+- **Un style par famille**, pour ne pas les confondre : bouton d'action (contour, ou fond orange pour l'action principale), outil de dessin (réglette avec pastille claire et icône), mode activable (interrupteur), réglage du terrain (onglets soulignés), action destructive (texte rouge discret). Même logique dans la bibliothèque : onglets soulignés, boutons compacts, formats d'export accolés sous « Exporter », **« Importer JSON » mis en évidence** (bouton orange clair avec icône), actions secondaires en texte.
 - Sous 960 px de large, les icônes des outils et le libellé « Effacer tout » sont masqués (l'icône corbeille et le nom accessible restent).
 
 ```ts

@@ -219,6 +219,10 @@ test('export PDF de l’ardoise courante et export vidéo de la lecture', async 
   // Vidéo : enregistrée en temps réel avec progression, puis téléchargée (bibliothèque encore ouverte).
   const downloadPromise = page.waitForEvent('download', { timeout: 20000 });
   await library(page).getByRole('button', { name: 'Exporter vidéo' }).click();
+  await page
+    .getByRole('dialog', { name: 'Exporter la vidéo' })
+    .getByRole('button', { name: 'Avec les courbes' })
+    .click();
   await expect(page.getByRole('dialog', { name: /Enregistrement de la vidéo/ })).toBeVisible();
   const video = await downloadPromise;
   expect(video.suggestedFilename()).toMatch(/^systeme\.(webm|mp4)$/);
@@ -240,7 +244,14 @@ test('export vidéo annulable', async ({ page }) => {
   page.on('download', () => {
     downloaded = true;
   });
+  // Fermer la boîte des options n'enregistre rien.
   await library(page).getByRole('button', { name: 'Exporter vidéo' }).click();
+  const options = page.getByRole('dialog', { name: 'Exporter la vidéo' });
+  await options.getByRole('button', { name: 'Annuler' }).click();
+  await expect(options).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: /Enregistrement/ })).toHaveCount(0);
+  await library(page).getByRole('button', { name: 'Exporter vidéo' }).click();
+  await options.getByRole('button', { name: 'Sans les courbes' }).click();
   const progress = page.getByRole('dialog', { name: /Enregistrement de la vidéo/ });
   await expect(progress).toBeVisible();
   await progress.getByRole('button', { name: 'Annuler' }).click();

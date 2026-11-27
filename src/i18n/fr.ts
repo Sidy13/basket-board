@@ -148,6 +148,11 @@ export const fr = {
   'legend.screenOn': '{player} : écran sur {target}',
   'legend.pass': 'Passe {from} → {to}',
   'legend.defense': '{position} (déf.)',
+  'video.optionsTitle': 'Exporter la vidéo',
+  'video.optionsMessage':
+    'Avec les courbes, la légende des tracés est ajoutée en bas de la vidéo. Sans les courbes, on ne voit que les joueurs et la balle.',
+  'video.withCurves': 'Avec les courbes',
+  'video.withoutCurves': 'Sans les courbes',
   'video.recording': 'Enregistrement de la vidéo… {percent} %',
   'video.hint': 'La lecture est enregistrée en temps réel.',
   'video.unsupported': 'Ce navigateur ne sait pas enregistrer de vidéo.',

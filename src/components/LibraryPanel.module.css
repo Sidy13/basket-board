@@ -131,6 +131,21 @@
   background: var(--backdrop);
 }
 
+/* Import : le seul moyen de faire entrer un fichier, il doit se repérer d'un coup d'œil. */
+.import,
+.import:hover:not(:disabled) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid var(--accent-strong);
+  background: #fef3c7;
+  color: #92400e;
+  font-weight: 700;
+}
+.import:hover:not(:disabled) {
+  background: #fde68a;
+}
+
 /* Actions secondaires et destructives : du texte simple. */
 .link {
   height: 30px;
