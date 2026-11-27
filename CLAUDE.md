@@ -1174,6 +1174,12 @@ npm run lint         # ESLint
 npm run format       # Prettier
 ```
 
+### Mise en ligne
+
+- Dépôt public `Sidy13/basket-board`. Chaque push sur `main` lance `.github/workflows/deploy.yml` (lint, tests unitaires, build) puis publie `dist/` sur GitHub Pages : https://sidy13.github.io/basket-board/
+- HTTPS obligatoire pour le service worker, l'installation et le presse-papiers (M7). `base: './'` permet de servir l'application dans le sous-dossier `/basket-board/`.
+- Les appareils déjà équipés reçoivent la nouvelle version au lancement suivant (message « Nouvelle version installée »).
+
 ---
 
 ## 12. Décisions ouvertes (à trancher avant ou pendant M1)
