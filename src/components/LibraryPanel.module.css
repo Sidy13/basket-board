@@ -312,6 +312,27 @@
   background: var(--surface);
   font-size: 0.85rem;
 }
+/* Lancer la lecture du système depuis la liste d'un playbook. */
+.playIcon,
+.playIcon:hover:not(:disabled) {
+  margin-right: 4px;
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+  color: #fff;
+}
+.playIcon:disabled {
+  border-color: var(--border);
+  background: var(--surface);
+  color: inherit;
+}
+/* Titres longs : jusqu'à deux lignes plutôt qu'une coupure à « … ». */
+.rowTitleWrap {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 /* Deux flèches voisines : assez d'écart pour deux cibles de 44 px. */
 .icon + .icon {
   margin-left: 2px;

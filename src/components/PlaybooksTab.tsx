@@ -11,6 +11,7 @@ import {
   removeFromPlaybook,
   renamePlaybookCmd,
 } from '../store/playbookCommands';
+import { openSystem } from '../store/libraryCommands';
 import { installPreset } from '../store/presetCommands';
 import { t } from '../i18n';
 import { PlayThumbnail } from './PlayThumbnail';
@@ -85,7 +86,16 @@ function PlaybookEditor({ playbook }: { playbook: Playbook }) {
                   <PlayThumbnail play={r.value} label={t('library.thumbnail', { title })} />
                 )}
               </div>
-              <span className={styles.rowTitle}>{title}</span>
+              <span className={`${styles.rowTitle} ${styles.rowTitleWrap}`}>{title}</span>
+              <button
+                type="button"
+                className={`tap ${styles.icon} ${styles.playIcon}`}
+                disabled={!r?.ok}
+                aria-label={t('playbook.review', { title })}
+                onClick={() => void openSystem(id, true)}
+              >
+                ▶
+              </button>
               <button
                 type="button"
                 className={`tap ${styles.icon}`}

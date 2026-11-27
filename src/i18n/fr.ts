@@ -126,6 +126,7 @@ export const fr = {
   'playbook.open': 'Ouvrir',
   'playbook.contents': 'Systèmes du playbook (ordre des pages)',
   'playbook.noPlays': 'Ce playbook est vide : ajoute des systèmes ci-dessous.',
+  'playbook.review': 'Revoir « {title} »',
   'playbook.moveUp': 'Monter « {title} »',
   'playbook.moveDown': 'Descendre « {title} »',
   'playbook.remove': 'Retirer « {title} »',
