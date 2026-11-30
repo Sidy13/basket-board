@@ -18,6 +18,8 @@ export interface PlaybackOptions {
   passDuration: number;
   /** Temps mort entre deux étapes, en s. */
   pauseBetweenSteps: number;
+  /** Après un écran : durée minimale entre la fin des courbes et l'étape suivante, en s. */
+  screenHold: number;
   /** Léger ease-in-out (smoothstep) sur chaque courbe. */
   easing: boolean;
 }
@@ -28,6 +30,7 @@ export const DEFAULT_PLAYBACK_OPTIONS: PlaybackOptions = {
   maxPhaseA: 3,
   passDuration: 0.5,
   pauseBetweenSteps: 0.25,
+  screenHold: 0.9,
   easing: false,
 };
 
@@ -91,10 +94,12 @@ export function buildTimeline(
   let holder = holderAt(play, 0);
   let carriedStart = 0;
   let t = 0;
+  /** Temps mort avant l'étape suivante : allongé après un écran, dont la barre doit se lire. */
+  let pause = opts.pauseBetweenSteps;
 
   for (const group of stepGroups(play)) {
     if (issue && group.step >= issue.step) break;
-    if (stepBounds.length > 0) t += opts.pauseBetweenSteps; // règle 16 : pas de chevauchement
+    if (stepBounds.length > 0) t += pause; // règle 16 : pas de chevauchement
     const tStart = t;
 
     // Phase A (règles 17 à 19) : toutes les courbes de l'étape, synchronisées.
@@ -136,6 +141,9 @@ export function buildTimeline(
       holder = pass.toPlayerId;
       carriedStart = tEnd;
     }
+    pause = group.actions.some((a) => a.type === 'screen')
+      ? Math.max(opts.pauseBetweenSteps, opts.screenHold - (tEnd - phaseAEnd))
+      : opts.pauseBetweenSteps;
     stepBounds.push({ step: group.step, tStart, phaseAEnd, tEnd });
     t = tEnd;
   }

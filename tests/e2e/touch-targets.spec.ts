@@ -49,6 +49,9 @@ for (const [name, viewport] of [
     await page.screenshot({ path: `test-results/header-${name}-${info.project.name}.png` });
     expect(await missedTargets(page, 'header')).toEqual([]);
 
+    // Aucune zone tactile ne dépasse de l'écran (sinon la page glisse de côté sur tablette).
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+
     // Les boutons de l'en-tête sont compacts.
     const heights = await page
       .locator('header button')
@@ -86,6 +89,8 @@ test('barre de lecture : cibles de 44 px pendant la lecture', async ({ page }) =
   await mouseDrag(page, await center(page, chip('G')), await courtPoint(page, 0.5, 0.8));
   await page.getByRole('radio', { name: 'Déplacement', exact: true }).click();
   await mouseDrag(page, await center(page, '[data-player-id]'), await courtPoint(page, 0.7, 0.4));
+  // Colonne des étapes (à droite) : en-têtes et actions.
+  expect(await missedTargets(page, 'section[aria-label="Étapes"]')).toEqual([]);
   // Mise en place : la barre « Afficher » par étape.
   await page.screenshot({ path: 'test-results/step-bar-portrait.png' });
   expect(await missedTargets(page, '[role="toolbar"]')).toEqual([]);

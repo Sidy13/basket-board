@@ -2,6 +2,7 @@
 // fromJSON n'accepte qu'une ardoise structurellement valide ; une incohérence de possession
 // (règles 7, 8, 17) reste acceptée car elle est signalée à l'écran, pas bloquante.
 import { validatePlay } from './rules';
+import { isBarAngle } from './screenAngle';
 import {
   POSITIONS,
   TEAM_IDS,
@@ -62,11 +63,14 @@ function parseAction(v: unknown): Action | null {
     case 'screen': {
       const path = parsePath(v.path);
       if (!path || (v.targetPlayerId !== undefined && !isString(v.targetPlayerId))) return null;
+      if (v.barAngle !== undefined && !isBarAngle(v.barAngle)) return null;
       return {
         ...base,
         type: 'screen',
         path,
         ...(isString(v.targetPlayerId) ? { targetPlayerId: v.targetPlayerId } : {}),
+        // 0 est le réglage par défaut : on ne l'écrit pas (forme canonique).
+        ...(isBarAngle(v.barAngle) && v.barAngle !== 0 ? { barAngle: v.barAngle } : {}),
       };
     }
     default:
@@ -130,6 +134,7 @@ function canonicalAction(a: Action): Action {
         type: 'screen',
         path: a.path.map(canonicalPoint),
         ...(a.targetPlayerId !== undefined ? { targetPlayerId: a.targetPlayerId } : {}),
+        ...(a.barAngle ? { barAngle: a.barAngle } : {}),
       };
   }
 }

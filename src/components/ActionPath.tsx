@@ -3,9 +3,6 @@ import type { ActionType, TeamId } from '../domain/types';
 import type { ActionShape } from '../rendering/actionShapes';
 import styles from './ActionPath.module.css';
 
-/** Pendant la lecture : étape déjà jouée, en cours, ou à venir. */
-export type PlayState = 'past' | 'current' | 'future';
-
 interface Props {
   actionId: string;
   type: ActionType;
@@ -16,7 +13,6 @@ interface Props {
   invalid: boolean;
   /** Faux pendant le dessin : le tracé ne doit pas voler le doigt aux jetons fantômes. */
   interactive: boolean;
-  playState: PlayState | null;
   /** Règle 22 : la barre d'écran n'apparaît qu'à la fin de la courbe du poseur. */
   hideBar: boolean;
   /** additive : Maj / Ctrl / Cmd, pour ajouter à la sélection. */
@@ -35,7 +31,6 @@ function ActionPathComponent({
   selected,
   invalid,
   interactive,
-  playState,
   hideBar,
   onSelect,
 }: Props) {
@@ -46,7 +41,7 @@ function ActionPathComponent({
 
   return (
     <g
-      className={`${styles.action} ${styles[teamId]} ${styles[type]} ${invalid ? styles.invalid : ''} ${selected ? styles.selected : ''} ${playState ? styles[playState] : ''}`}
+      className={`${styles.action} ${styles[teamId]} ${styles[type]} ${invalid ? styles.invalid : ''} ${selected ? styles.selected : ''}`}
       data-action-id={actionId}
       data-action-type={type}
     >

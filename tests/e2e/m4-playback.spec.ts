@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { center, courtPoint, drawPath, mouseDrag, touchDrag } from './helpers';
+import { center, courtPoint, drawPath, mouseDrag, touchDrag, openPanel } from './helpers';
 
 type Team = 'Attaque' | 'Défense';
 const chip = (team: Team, pos: string) =>
@@ -102,7 +102,10 @@ test('critère M4 : une ardoise de 4 étapes se rejoue fidèlement', async ({ pa
   // Règle 23 : édition désactivée pendant la lecture.
   await expect(page.getByRole('radio', { name: 'Déplacement' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Annuler' })).toBeDisabled();
-  expect(await page.locator('aside').evaluate((el) => (el as HTMLElement).inert)).toBe(true);
+  // Les deux colonnes (joueurs à gauche, étapes à droite) sont inertes.
+  expect(
+    await page.locator('aside').evaluateAll((els) => els.map((el) => (el as HTMLElement).inert)),
+  ).toEqual([true, true]);
 
   // Vitesse 2x puis attente de la fin : positions finales = dernières positions dessinées.
   await controls.getByRole('radio', { name: '2×' }).click();
@@ -168,6 +171,7 @@ test('pause, reprise et lecture interrompue par une incohérence', async ({ page
   const drag = touch ? touchDrag : mouseDrag;
   await drag(page, await center(page, await ghostOf('SG')), await center(page, await ghostOf('C')));
   await expect(page.locator('[data-action-type="pass"]')).toHaveCount(2);
+  await openPanel(page, 'steps');
   await page.locator('section[aria-label="Étapes"] li').nth(2).locator('div button').click();
   await page.getByRole('button', { name: "Supprimer l'action" }).click();
   await expect(page.getByRole('heading', { name: 'À corriger' })).toBeVisible();
@@ -178,6 +182,34 @@ test('pause, reprise et lecture interrompue par une incohérence', async ({ page
   });
   await expect(controls.getByRole('button', { name: 'Lecture' })).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Déplacement' })).toBeEnabled();
+});
+
+test('pendant la lecture, seules les courbes de l’étape en cours sont affichées', async ({
+  page,
+}, info) => {
+  await buildFourSteps(page, info.project.name === 'tablette');
+  const curves = page.locator('[data-action-id]');
+  const badges = page.locator('[data-step-badge] text');
+  const controls = page.getByRole('toolbar', { name: 'Lecture animée' });
+  await expect(curves).toHaveCount(5);
+
+  await page.getByRole('button', { name: 'Lecture', exact: true }).click();
+  await controls.getByRole('button', { name: 'Pause' }).click();
+  await controls.getByRole('button', { name: 'Retour au début' }).click();
+  await expect(badges).toHaveText(['1']);
+  for (const expected of [['2', '2'], ['3'], ['4']]) {
+    await controls.getByRole('button', { name: 'Étape suivante' }).click();
+    await expect(badges).toHaveText(expected);
+    await expect(curves).toHaveCount(expected.length);
+  }
+  await controls.getByRole('button', { name: 'Étape précédente' }).click();
+  await expect(badges).toHaveText(['3']);
+
+  // « Courbes » masque tout ; quitter la lecture réaffiche le système complet.
+  await controls.getByRole('button', { name: 'Courbes' }).click();
+  await expect(curves).toHaveCount(0);
+  await controls.getByRole('button', { name: 'Quitter la lecture' }).click();
+  await expect(curves).toHaveCount(5);
 });
 
 test('mouvement réduit : lecture manuelle, étape par étape', async ({ page }, info) => {

@@ -118,6 +118,7 @@ export function loadIntoBoard(play: Play, openId: string | null): void {
   ui.setStepView('all');
   ui.select(null);
   ui.setPassFrom(null);
+  if (play.players.length === 0) ui.setPanel('players', true);
   useLibraryStore.getState().markOpen(openId, openId ? play : null);
 }
 
@@ -262,6 +263,8 @@ export function initPersistence(): void {
     usePlayStore.getState().load(draft.play);
     useLibraryStore.setState({ openId: draft.openId, baseline: draft.baseline });
   }
+  // Tablette : l'onglet Joueurs n'est ouvert au démarrage que si l'ardoise est vide.
+  useUiStore.getState().setPanel('players', usePlayStore.getState().play.players.length === 0);
   const prefs = loadPrefs(storage);
   if (prefs.tokenStyle) useUiStore.getState().setTokenStyle(prefs.tokenStyle);
   useLibraryStore.getState().refresh();

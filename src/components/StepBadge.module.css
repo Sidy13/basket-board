@@ -32,6 +32,3 @@
 .invalid .label {
   fill: var(--warning);
 }
-.dim {
-  opacity: 0.35;
-}

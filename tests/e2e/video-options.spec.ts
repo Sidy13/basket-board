@@ -134,3 +134,69 @@ test('les quatre tracés tiennent dans la légende, même sur le demi-terrain', 
     Buffer.from(f.png, 'base64'),
   );
 });
+
+test('la vidéo ne montre que les courbes de l’étape en cours, comme la lecture', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const load = (path: string) => import(/* @vite-ignore */ path);
+    const video = await load('/src/rendering/canvasFrame.ts');
+    const { buildTimeline } = await load('/src/domain/timeline.ts');
+    const P = (x: number, y: number) => ({ x, y });
+    // Trois déplacements bien séparés, un par étape.
+    const lanes = [0.2, 0.5, 0.8];
+    const play = {
+      schemaVersion: 1,
+      id: 'v',
+      title: '',
+      court: { type: 'half', standard: 'FIBA' },
+      players: ['G', 'SG', 'F'].map((position, i) => ({
+        id: position,
+        teamId: 'offense',
+        position,
+        start: P(lanes[i]!, 0.9),
+      })),
+      initialBallHolderId: null,
+      actions: ['G', 'SG', 'F'].map((id, i) => ({
+        id: `a${id}`,
+        type: 'move',
+        playerId: id,
+        step: i + 1,
+        path: [P(lanes[i]!, 0.9), P(lanes[i]!, 0.2)],
+      })),
+      createdAt: '2026-11-30T00:00:00.000Z',
+      updatedAt: '2026-11-30T00:00:00.000Z',
+    };
+    const timeline = buildTimeline(play);
+    const scene = video.createScene(play, timeline, {
+      tokenStyle: 'labels',
+      showCurves: true,
+      colors: video.readColors(),
+      legendLabel: () => 'x',
+      stepLabel: () => '',
+    });
+    const canvas = document.createElement('canvas');
+    Object.assign(canvas, video.canvasSize(play, true));
+    const ctx = canvas.getContext('2d')!;
+    // Pour chaque étape (pendant puis après) : quelles voies contiennent l'encre d'une courbe ?
+    return timeline.stepBounds.flatMap((s: { tStart: number; phaseAEnd: number; tEnd: number }) =>
+      [(s.tStart + s.phaseAEnd) / 2, s.tEnd].map((t) => {
+        video.drawFrame(ctx, scene, t);
+        return lanes
+          .map((x) => {
+            // Bande autour de la voie, à mi-courbe, sous la légende (échelle : 48 px par mètre).
+            const px = Math.round((x * 15 + 1) * 48);
+            const py = Math.round((0.4 * 14 + 1) * 48);
+            const data = ctx.getImageData(px - 6, py - 6, 12, 12).data;
+            for (let i = 0; i < data.length; i += 4) {
+              if (data[i] === 30 && data[i + 1] === 58 && data[i + 2] === 138) return 1;
+            }
+            return 0;
+          })
+          .join('');
+      }),
+    );
+  });
+  expect(result).toEqual(['100', '100', '010', '010', '001', '001']);
+});

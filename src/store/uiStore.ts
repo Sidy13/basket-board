@@ -20,6 +20,9 @@ export const isPathTool = (tool: Tool): tool is PathTool => tool === 'move' || t
 /** Affichage des joueurs : postes, numéros ou croix (rendering/tokenText.ts). */
 export type { TokenStyle };
 
+/** Panneaux latéraux, ouvrables par onglet sur tablette (toujours visibles sur ordinateur). */
+export type SidePanel = 'players' | 'steps';
+
 export interface Message {
   key: MessageKey;
   params?: Record<string, string | number>;
@@ -44,6 +47,8 @@ interface UiState {
   message: Message | null;
   setTool: (tool: Tool) => void;
   setStepView: (view: StepView) => void;
+  panels: Record<SidePanel, boolean>;
+  setPanel: (panel: SidePanel, open: boolean) => void;
   setStepMode: (mode: StepMode) => void;
   setTokenStyle: (style: TokenStyle) => void;
   select: (playerId: string | null) => void;
@@ -63,6 +68,8 @@ export const useUiStore = create<UiState>((set) => ({
   stepMode: 'next',
   tokenStyle: 'labels',
   stepView: 'all',
+  panels: { players: true, steps: false },
+  setPanel: (panel, open) => set((s) => ({ panels: { ...s.panels, [panel]: open } })),
   selectedPlayerId: null,
   selectedActionIds: [],
   multiSelect: false,

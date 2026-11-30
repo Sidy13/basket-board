@@ -6,17 +6,35 @@
 .main {
   flex: 1;
   min-height: 0;
-  display: grid;
-  grid-template-columns: 300px 1fr;
+  display: flex;
+  background: var(--backdrop);
+}
+/* Joueurs et sélection à gauche, terrain au centre, étapes à droite. Les colonnes sont étroites
+   pour laisser la place au terrain. Sur tablette elles s'ouvrent par un onglet (PanelTab). */
+.side,
+.steps {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.side[hidden],
+.steps[hidden] {
+  display: none;
 }
 .side {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 16px;
-  overflow-y: auto;
+  width: 204px;
+  padding: 12px;
   background: var(--surface);
   border-right: 1px solid var(--border);
+}
+/* Les étapes restent sur le fond du terrain : seules leurs cartes translucides se voient. */
+.steps {
+  width: 218px;
+  padding: 12px 10px;
+  background: transparent;
 }
 .locked {
   opacity: 0.5;
@@ -29,31 +47,14 @@
 }
 .boardCol {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
 }
 .boardWrap {
+  position: relative;
   flex: 1;
   min-height: 0;
-  padding: 12px;
-  background: var(--backdrop);
-}
-
-/* Tablette en portrait : le terrain en haut, les panneaux dessous. */
-@media (max-aspect-ratio: 1/1) {
-  .main {
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr auto;
-  }
-  .side {
-    order: 2;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    border-right: 0;
-    border-top: 1px solid var(--border);
-    max-height: 42dvh;
-  }
-  .sep {
-    display: none;
-  }
+  padding: 8px;
 }

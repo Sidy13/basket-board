@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { center, courtPoint, drawPath, mouseDrag } from './helpers';
+import { center, courtPoint, drawPath, mouseDrag, openPanel } from './helpers';
 
 const chip = (team: string, pos: string) =>
   `section[aria-label="Joueurs"] div:has(> h2:has-text("${team}")) button:text-is("${pos}")`;
@@ -86,6 +86,7 @@ test('affichage des joueurs en numéros de 1 à 5', async ({ page }) => {
 
   // Le choix survit au rechargement.
   await page.reload();
+  await openPanel(page, 'players');
   await expect(page.getByRole('radio', { name: 'Numéros' })).toHaveAttribute(
     'aria-checked',
     'true',

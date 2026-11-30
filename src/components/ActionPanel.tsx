@@ -5,11 +5,15 @@ import {
   deleteActions,
   pickAction,
   selectWholeStep,
+  setScreenBarAngle,
   setScreenTarget,
 } from '../store/commands';
 import { useUiStore } from '../store/uiStore';
 import { t } from '../i18n';
 import styles from './SelectionPanel.module.css';
+
+/** Rotation par appui sur un bouton, en degrés (la poignée du terrain est plus fine). */
+const TURN = 15;
 
 /**
  * Une ou plusieurs actions sélectionnées (d'une même étape) : ajuster leur numéro d'étape
@@ -93,7 +97,7 @@ export function ActionPanel({ play, actions }: { play: Play; actions: Action[] }
           <button
             key={step}
             type="button"
-            className={styles.pos}
+            className={`tap ${styles.pos}`}
             aria-pressed={step === first.step}
             onClick={() => changeActionsStep(ids, step)}
           >
@@ -107,7 +111,7 @@ export function ActionPanel({ play, actions }: { play: Play; actions: Action[] }
           <div className={styles.targets} role="group" aria-label={t('action.target')}>
             <button
               type="button"
-              className={`${styles.target} ${styles.none}`}
+              className={`tap ${styles.target} ${styles.none}`}
               aria-pressed={!single.targetPlayerId}
               onClick={() => setScreenTarget(single.id, null)}
             >
@@ -119,7 +123,7 @@ export function ActionPanel({ play, actions }: { play: Play; actions: Action[] }
                 <button
                   key={p.id}
                   type="button"
-                  className={`${styles.target} ${p.teamId === 'defense' ? styles.defense : ''}`}
+                  className={`tap ${styles.target} ${p.teamId === 'defense' ? styles.defense : ''}`}
                   aria-pressed={single.targetPlayerId === p.id}
                   title={`${t(`team.${p.teamId}`)} · ${t(`position.${p.position}`)}`}
                   onClick={() => setScreenTarget(single.id, p.id)}
@@ -130,7 +134,34 @@ export function ActionPanel({ play, actions }: { play: Play; actions: Action[] }
           </div>
         </>
       )}
-      <button type="button" className={styles.delete} onClick={() => deleteActions(ids)}>
+      {single?.type === 'screen' && (
+        <>
+          <span className={styles.label}>{t('screen.angle')}</span>
+          <div className={styles.multi} role="group" aria-label={t('screen.angle')}>
+            {[-TURN, TURN].map((turn) => (
+              <button
+                key={turn}
+                type="button"
+                className={`tap ${styles.compact}`}
+                aria-label={t(turn < 0 ? 'screen.turnLeft' : 'screen.turnRight', { angle: TURN })}
+                onClick={() => setScreenBarAngle(single.id, (single.barAngle ?? 0) + turn)}
+              >
+                {turn < 0 ? '↺' : '↻'} {TURN}°
+              </button>
+            ))}
+            <button
+              type="button"
+              className={`tap ${styles.compact}`}
+              aria-pressed={!single.barAngle}
+              onClick={() => setScreenBarAngle(single.id, 0)}
+            >
+              {t('screen.perpendicular')}
+            </button>
+          </div>
+          <p className={styles.empty}>{t('screen.angleHint', { angle: single.barAngle ?? 0 })}</p>
+        </>
+      )}
+      <button type="button" className={`tap ${styles.delete}`} onClick={() => deleteActions(ids)}>
         {single ? t('action.delete') : t('action.deleteMany', { count: actions.length })}
       </button>
     </section>

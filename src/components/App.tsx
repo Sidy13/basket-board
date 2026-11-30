@@ -9,6 +9,7 @@ import { Board } from './Board';
 import { Dialog } from './Dialog';
 import { ExportProgress } from './ExportProgress';
 import { LibraryPanel } from './LibraryPanel';
+import { PanelTab } from './PanelTab';
 import { PlaybackControls } from './PlaybackControls';
 import { PlayerPalette } from './PlayerPalette';
 import { PrintView } from './PrintView';
@@ -16,6 +17,7 @@ import { SelectionPanel } from './SelectionPanel';
 import { StepPanel } from './StepPanel';
 import { Toast } from './Toast';
 import { Toolbar } from './Toolbar';
+import { COMPACT_LAYOUT, useMediaQuery } from './useMediaQuery';
 import styles from './App.module.css';
 
 function useKeyboardShortcuts() {
@@ -70,23 +72,39 @@ export function App() {
   useKeyboardShortcuts();
   const playing = usePlaybackStore((s) => s.status !== 'idle');
   const sideRef = useInert<HTMLElement>(playing);
+  const stepsRef = useInert<HTMLElement>(playing);
+  const tabs = useMediaQuery(COMPACT_LAYOUT);
+  const panels = useUiStore((s) => s.panels);
   return (
     <div className={styles.app}>
       <Toolbar />
       <main className={styles.main}>
-        <aside ref={sideRef} className={`${styles.side} ${playing ? styles.locked : ''}`}>
+        <aside
+          ref={sideRef}
+          id="panel-players"
+          className={`${styles.side} ${playing ? styles.locked : ''}`}
+          hidden={tabs && !panels.players}
+        >
           <PlayerPalette />
           <hr className={styles.sep} />
           <SelectionPanel />
-          <hr className={styles.sep} />
-          <StepPanel />
         </aside>
         <div className={styles.boardCol}>
           <div className={styles.boardWrap}>
             <Board />
+            {tabs && <PanelTab panel="players" />}
+            {tabs && <PanelTab panel="steps" />}
           </div>
           <PlaybackControls />
         </div>
+        <aside
+          ref={stepsRef}
+          id="panel-steps"
+          className={`${styles.steps} ${playing ? styles.locked : ''}`}
+          hidden={tabs && !panels.steps}
+        >
+          <StepPanel />
+        </aside>
       </main>
       <LibraryPanel />
       <Dialog />

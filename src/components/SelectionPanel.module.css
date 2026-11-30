@@ -5,7 +5,7 @@
 }
 .title {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 650;
 }
 .label,
@@ -14,17 +14,19 @@
   font-size: 0.8rem;
   color: var(--text-muted);
 }
+/* Grilles de boutons : 12 px entre les lignes pour les zones tactiles de 44 px. */
 .positions {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 6px;
 }
 .pos {
-  min-height: 44px;
+  height: 32px;
+  padding: 0;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 7px;
   background: var(--surface);
-  font: 650 0.9rem/1 var(--font);
+  font: 650 0.8rem/1 var(--font);
   color: var(--text);
 }
 .pos[aria-pressed='true'] {
@@ -36,12 +38,14 @@
   opacity: 0.35;
 }
 .delete {
-  min-height: 44px;
+  flex: none;
+  height: 32px;
+  margin-top: 6px;
   border: 1px solid var(--danger);
-  border-radius: 10px;
+  border-radius: 7px;
   background: transparent;
   color: var(--danger);
-  font: 600 0.9rem/1 var(--font);
+  font: 600 0.78rem/1 var(--font);
 }
 .delete:hover {
   background: var(--danger);
@@ -50,15 +54,17 @@
 .steps {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-  gap: 6px;
+  gap: 12px 6px;
 }
 .ball {
-  min-height: 44px;
+  flex: none;
+  height: 32px;
+  margin-top: 6px;
   border: 2px solid var(--ball);
-  border-radius: 10px;
+  border-radius: 7px;
   background: var(--surface);
   color: var(--ball-seam);
-  font: 650 0.9rem/1 var(--font);
+  font: 650 0.78rem/1 var(--font);
 }
 .ball::before {
   content: '';
@@ -80,17 +86,17 @@
 .targets {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 12px 6px;
 }
 .target {
   min-width: 44px;
-  min-height: 44px;
-  padding: 0 10px;
+  height: 32px;
+  padding: 0 8px;
   border: 2px solid var(--offense);
-  border-radius: 10px;
+  border-radius: 7px;
   background: var(--surface);
   color: var(--offense-dark);
-  font: 650 0.9rem/1 var(--font);
+  font: 650 0.8rem/1 var(--font);
 }
 .target.defense {
   border-color: var(--defense);

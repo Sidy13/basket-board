@@ -3,7 +3,15 @@
 import { passEndpoints, positionAt } from '../domain/positions';
 import type { Action, CourtType, Play, Point } from '../domain/types';
 import { TOKEN_RADIUS, toMeters } from './coords';
-import { arrow, badgePosition, screenBar, toSvgPath, trimSegment, wavy } from './markers';
+import {
+  arrow,
+  badgePosition,
+  SCREEN_BAR_WIDTH,
+  screenBar,
+  toSvgPath,
+  trimSegment,
+  wavy,
+} from './markers';
 
 export interface ActionShape {
   /** Trait visible (sans la pointe). */
@@ -22,7 +30,18 @@ export interface ActionShape {
 
 const GAP = TOKEN_RADIUS + 0.08;
 
-export function actionShape(play: Play, action: Action, court: CourtType): ActionShape | null {
+/**
+ * Lecture et vidéo : le jeton plein du poseur est posé sur son écran et cachait la barre, qui
+ * a sa largeur. Elle est élargie pour dépasser de chaque côté.
+ */
+export const PLAYBACK_BAR_WIDTH = 1.7;
+
+export function actionShape(
+  play: Play,
+  action: Action,
+  court: CourtType,
+  barWidth = SCREEN_BAR_WIDTH,
+): ActionShape | null {
   const m = (p: Point) => toMeters(p, court);
 
   if (action.type === 'pass') {
@@ -51,7 +70,8 @@ export function actionShape(play: Play, action: Action, court: CourtType): Actio
       : null;
     const tip = meters[meters.length - 1];
     if (target && tip) link = trimSegment(tip, m(target), 0.2, GAP);
-    return { line: hit, head: null, bar: screenBar(meters), link, hit, badge };
+    const bar = screenBar(meters, barWidth, action.barAngle);
+    return { line: hit, head: null, bar, link, hit, badge };
   }
 
   const drawn = action.type === 'dribble' ? wavy(meters) : meters;

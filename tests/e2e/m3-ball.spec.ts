@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { center, courtPoint, drawPath, mouseDrag, touchDrag } from './helpers';
+import { center, courtPoint, drawPath, mouseDrag, touchDrag, openPanel } from './helpers';
 
 type Team = 'Attaque' | 'Défense';
 const chip = (team: Team, pos: string) =>
@@ -92,9 +92,10 @@ test('critère M3 : passe, écran puis dribble, lisibles et cohérents', async (
   await expect(page.getByRole('heading', { name: 'À corriger' })).toHaveCount(0);
   // La balle finit chez SG, à l'arrivée de son dribble.
   await expect(page.locator('[data-ghost-id] [data-ball="final"]')).toHaveCount(1);
+  await openPanel(page, 'steps');
   await expect(
     page.locator('section[aria-label="Étapes"] li').nth(1).locator('div button'),
-  ).toHaveText('⊥C');
+  ).toHaveText('⊥CÉcran›');
 
   await page.getByRole('radio', { name: 'Sélection' }).click();
   await page.keyboard.press('Escape');
@@ -147,6 +148,7 @@ test('supprimer une passe : le dribble du receveur redevient un déplacement, an
   );
   await expect(page.locator('[data-action-type="dribble"]')).toHaveCount(1);
 
+  await openPanel(page, 'steps');
   await page.locator('section[aria-label="Étapes"] li').first().locator('div button').click();
   await page.getByRole('button', { name: "Supprimer l'action" }).click();
   await expect(page.locator('[data-action-type="dribble"]')).toHaveCount(0);

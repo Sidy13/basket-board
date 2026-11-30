@@ -250,6 +250,11 @@
   .tool {
     padding: 0 9px;
   }
+  /* Réduit à la corbeille : assez large pour que sa zone de 44 px ne dépasse pas de l'écran. */
+  .clear {
+    min-width: 30px;
+    justify-content: center;
+  }
   .courts {
     gap: 10px;
   }

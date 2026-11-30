@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { center, courtPoint, drawPath, mouseDrag } from './helpers';
+import { center, courtPoint, drawPath, mouseDrag, openPanel } from './helpers';
 
 const chip = (pos: string) => `section[aria-label="Joueurs"] button:text-is("${pos}")`;
 const token = (label: string) => `[data-player-id][aria-label="Attaque ${label}"]`;
@@ -65,10 +65,12 @@ test('afficher une seule étape, aucune courbe, puis toutes', async ({ page }, i
   await expect(view(page, 'Toutes')).toHaveAttribute('aria-checked', 'true');
   await expect(curves(page)).toHaveCount(2);
 
-  // La lecture ignore la vue choisie.
+  // La lecture ignore la vue choisie : elle montre l'étape qu'elle joue, ici la première.
   await view(page, 'Étape 2 seule').click();
   await page.getByRole('button', { name: 'Lecture', exact: true }).click();
-  await expect(curves(page)).toHaveCount(2);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: 'Retour au début' }).click();
+  await expect(badges(page)).toHaveText(['1']);
   await expect(page.locator('[data-player-id]')).toHaveCount(2);
   await page.getByRole('button', { name: 'Quitter la lecture' }).click();
   await expect(curves(page)).toHaveCount(1);
@@ -119,6 +121,7 @@ test('la liste des étapes isole aussi une étape ; changer le numéro suit l’
   page,
 }, info) => {
   await setUp(page, info.project.name === 'tablette');
+  await openPanel(page, 'steps');
   const panel = page.locator('section[aria-label="Étapes"]');
   const one = panel.getByRole('button', { name: 'Étape 1 seule' });
   await one.click();
@@ -142,6 +145,7 @@ test('sélectionner plusieurs actions d’une étape : les déplacer ou les supp
   await setUp(page, info.project.name === 'tablette');
   // Le pivot rejoint l'étape 1 : elle contient deux actions.
   await tool(page, 'Sélection').click();
+  await openPanel(page, 'steps');
   const panel = page.locator('section[aria-label="Étapes"]');
   const inList = (row: number) => panel.locator('li').nth(row).locator('div button');
   await inList(1).click();

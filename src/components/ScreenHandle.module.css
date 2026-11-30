@@ -1,0 +1,31 @@
+.handle {
+  cursor: grab;
+  touch-action: none;
+}
+.handle:active {
+  cursor: grabbing;
+}
+.hit {
+  fill: transparent;
+}
+.stem {
+  stroke: var(--accent-strong);
+  stroke-width: 0.04;
+  stroke-dasharray: 0.1 0.08;
+  pointer-events: none;
+}
+.knob {
+  fill: #fff;
+  stroke: var(--accent-strong);
+  stroke-width: 0.09;
+}
+.arrow {
+  fill: none;
+  stroke: var(--accent-strong);
+  stroke-width: 0.06;
+  pointer-events: none;
+}
+.arrowHead {
+  fill: var(--accent-strong);
+  pointer-events: none;
+}

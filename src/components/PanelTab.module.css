@@ -1,0 +1,57 @@
+/* Le bouton fait 44 px de large pour le doigt ; seule la languette de 30 px est dessinée. */
+.tab {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: flex;
+  width: 44px;
+  min-height: 112px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform: translateY(-50%);
+}
+.left {
+  left: 0;
+  justify-content: flex-start;
+}
+.right {
+  right: 0;
+  justify-content: flex-end;
+}
+.face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 30px;
+  padding: 12px 0;
+  background: var(--chrome);
+  color: var(--chrome-text);
+  font: 650 0.76rem/1 var(--font);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+}
+.left .face {
+  border-radius: 0 10px 10px 0;
+}
+.right .face {
+  border-radius: 10px 0 0 10px;
+}
+.label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  letter-spacing: 0.03em;
+}
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.tab:focus-visible {
+  outline: none;
+}
+.tab:focus-visible .face {
+  outline: 3px solid var(--accent);
+}

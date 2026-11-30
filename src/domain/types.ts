@@ -51,6 +51,8 @@ export interface ScreenAction extends BaseAction {
   type: 'screen';
   path: Point[];
   targetPlayerId?: string;
+  /** Barre tournée, en degrés par rapport à la perpendiculaire (règle 41). Absent : 0. */
+  barAngle?: number;
 }
 
 export type Action = MoveAction | DribbleAction | PassAction | ScreenAction;
@@ -96,7 +98,8 @@ export type DomainError =
   | 'INVALID_RECEIVER'
   | 'PASS_CONFLICT'
   | 'NOT_OFFENSE'
-  | 'INVALID_TARGET';
+  | 'INVALID_TARGET'
+  | 'INVALID_ANGLE';
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: DomainError };
 

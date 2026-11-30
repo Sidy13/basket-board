@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { finalHolder, possessionIssues } from '../domain/possession';
 import { clampPoint } from '../domain/rules';
 import { lastPosition } from '../domain/positions';
@@ -7,7 +7,7 @@ import { clampStepView, holderInView, isActionVisible, movedBefore } from '../do
 import type { Point, TeamId } from '../domain/types';
 import { registerFrameRenderer } from '../playback/engine';
 import { usePlaybackStore } from '../playback/playbackStore';
-import { actionShape } from '../rendering/actionShapes';
+import { actionShape, PLAYBACK_BAR_WIDTH } from '../rendering/actionShapes';
 import { registerBoard, registerBoardSvg } from '../rendering/boardHandle';
 import {
   clientToMeters,
@@ -27,17 +27,19 @@ import {
   pickAction,
   placeFromPalette,
   report,
+  setScreenBarAngle,
   viewStepBusy,
 } from '../store/commands';
 import { usePlayStore } from '../store/playStore';
 import { useStrokeStore } from '../store/strokeStore';
 import { isPathTool, useUiStore, type PathTool } from '../store/uiStore';
 import { t } from '../i18n';
-import { ActionPath, type PlayState } from './ActionPath';
+import { ActionPath } from './ActionPath';
 import { Ball } from './Ball';
 import { Court } from './Court';
 import { GhostToken } from './GhostToken';
 import { PlayerToken } from './PlayerToken';
+import { ScreenHandle } from './ScreenHandle';
 import { StepBadge } from './StepBadge';
 import { StrokePreview } from './StrokePreview';
 import styles from './Board.module.css';
@@ -146,18 +148,34 @@ export function Board() {
   }, [play, courtType, view, isolated]);
   const ghostIds = useMemo(() => new Set(ghosts.map((g) => g.player.id)), [ghosts]);
 
+  /** Barre d'écran en cours de rotation : aperçu local, le store n'est écrit qu'au relâchement. */
+  const [barPreview, setBarPreview] = useState<{ id: string; angle: number } | null>(null);
+
   const shapes = useMemo(
     () =>
       play.actions.flatMap((action) => {
-        const shape = actionShape(play, action, courtType);
+        const shown =
+          action.type === 'screen' && action.id === barPreview?.id
+            ? { ...action, barAngle: barPreview.angle }
+            : action;
+        const shape = actionShape(play, shown, courtType, playing ? PLAYBACK_BAR_WIDTH : undefined);
         return shape ? [{ action, shape }] : [];
       }),
-    [play, courtType],
+    [play, courtType, barPreview, playing],
   );
 
+  /** Écran seul sélectionné et affiché : il reçoit la poignée de rotation. */
+  const turnable = useMemo(() => {
+    if (playing || selectedActionIds.length !== 1) return null;
+    const action = play.actions.find((a) => a.id === selectedActionIds[0]);
+    if (!action || action.type !== 'screen' || !isActionVisible(action, view)) return null;
+    return { action, path: action.path.map((p) => toMeters(p, courtType)) };
+  }, [playing, selectedActionIds, play.actions, view, courtType]);
+
+  /** Lecture : uniquement les courbes de l'étape en cours (décision 13). */
   const visibleShapes = playing
     ? showPaths
-      ? shapes
+      ? shapes.filter(({ action }) => action.step === cursor?.step)
       : []
     : shapes.filter(({ action }) => isActionVisible(action, view));
 
@@ -222,13 +240,6 @@ export function Board() {
       }
     };
   }, [playing, courtType]);
-
-  /** Courbes pendant la lecture : étape en cours nette, jouées estompées, à venir en pointillé. */
-  const playStateOf = (step: number): PlayState | null => {
-    if (!playing || !cursor) return null;
-    if (step < cursor.step || (step === cursor.step && cursor.phase === 'done')) return 'past';
-    return step === cursor.step ? 'current' : 'future';
-  };
 
   // --- Gestes des outils ------------------------------------------------------------
 
@@ -436,13 +447,7 @@ export function Board() {
           selected={selectedActionIds.includes(action.id)}
           invalid={invalidIds.has(action.id)}
           interactive={!drawing && !playing}
-          playState={playStateOf(action.step)}
-          hideBar={
-            playing &&
-            cursor?.step === action.step &&
-            cursor.phase === 'A' &&
-            action.type === 'screen'
-          }
+          hideBar={playing && cursor?.phase === 'A' && action.type === 'screen'}
           onSelect={pickAction}
         />
       ))}
@@ -481,10 +486,24 @@ export function Board() {
           at={shape.badge}
           selected={selectedActionIds.includes(action.id)}
           invalid={invalidIds.has(action.id)}
-          dim={playStateOf(action.step) === 'past' || playStateOf(action.step) === 'future'}
           onSelect={pickAction}
         />
       ))}
+      {turnable && (
+        <ScreenHandle
+          key={turnable.action.id}
+          path={turnable.path}
+          angle={
+            barPreview?.id === turnable.action.id
+              ? barPreview.angle
+              : (turnable.action.barAngle ?? 0)
+          }
+          onPreview={(angle) =>
+            setBarPreview(angle === null ? null : { id: turnable.action.id, angle })
+          }
+          onCommit={(angle) => setScreenBarAngle(turnable.action.id, angle)}
+        />
+      )}
       {playing && (
         <g ref={ballRef} className={styles.playbackBall} data-playback-ball="">
           <Ball />

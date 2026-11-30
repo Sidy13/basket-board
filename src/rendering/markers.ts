@@ -1,4 +1,5 @@
 // Géométrie des marqueurs de tracé (en mètres) : chemin SVG, flèche, position de la pastille.
+import { normalizeBarAngle } from '../domain/screenAngle';
 import type { Point } from '../domain/types';
 import { dist, pathLength, pointAtDistance, unit } from './geometry';
 
@@ -103,13 +104,41 @@ export function wavy(
 
 export const SCREEN_BAR_WIDTH = 0.9;
 
-/** Barre d'écran : segment perpendiculaire à la tangente finale, centré sur l'extrémité. */
-export function screenBar(points: Point[], width = SCREEN_BAR_WIDTH): [Point, Point] | null {
+/** Vecteur unitaire de la barre : perpendiculaire à la tangente finale, tourné de `angle` degrés. */
+export function barDirection(points: Point[], angle = 0): Point | null {
   const tip = points[points.length - 1];
   const total = pathLength(points);
   if (!tip || total === 0) return null;
   const dir = unit(pointAtDistance(points, Math.max(0, total - 0.3)), tip);
-  const n = { x: -dir.y * (width / 2), y: dir.x * (width / 2) };
+  const a = (angle * Math.PI) / 180;
+  const n = { x: -dir.y, y: dir.x };
+  return {
+    x: n.x * Math.cos(a) - n.y * Math.sin(a),
+    y: n.x * Math.sin(a) + n.y * Math.cos(a),
+  };
+}
+
+const ANGLE_STEP = 5;
+
+/** Angle de barre qui passe par le point visé (poignée qu'on tire), par pas de 5 degrés. */
+export function barAngleToward(points: Point[], target: Point): number {
+  const tip = points[points.length - 1];
+  const base = barDirection(points);
+  if (!tip || !base || (target.x === tip.x && target.y === tip.y)) return 0;
+  const aim = Math.atan2(target.y - tip.y, target.x - tip.x) - Math.atan2(base.y, base.x);
+  return normalizeBarAngle(Math.round((aim * 180) / Math.PI / ANGLE_STEP) * ANGLE_STEP);
+}
+
+/** Barre d'écran centrée sur l'extrémité : perpendiculaire à la courbe, ou tournée (règle 41). */
+export function screenBar(
+  points: Point[],
+  width = SCREEN_BAR_WIDTH,
+  angle = 0,
+): [Point, Point] | null {
+  const tip = points[points.length - 1];
+  const direction = barDirection(points, angle);
+  if (!tip || !direction) return null;
+  const n = { x: direction.x * (width / 2), y: direction.y * (width / 2) };
   return [
     { x: tip.x + n.x, y: tip.y + n.y },
     { x: tip.x - n.x, y: tip.y - n.y },

@@ -83,3 +83,12 @@ export async function drawPath(page: Page, points: Pt[], touch: boolean) {
     await page.mouse.up();
   }
 }
+
+/**
+ * Tablette ou fenêtre étroite : ouvre le panneau s'il est rangé dans son onglet.
+ * Sans effet sur ordinateur, où les panneaux sont toujours visibles.
+ */
+export async function openPanel(page: Page, panel: 'players' | 'steps') {
+  const closed = page.locator(`[data-panel-tab="${panel}"][aria-expanded="false"]`);
+  if (await closed.count()) await closed.click();
+}

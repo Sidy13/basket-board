@@ -2,7 +2,7 @@
 // le plateau SVG (Path2D accepte les chemins SVG), mêmes couleurs (variables CSS du thème).
 import { cursorAt, sample, type Timeline } from '../domain/timeline';
 import type { Action, ActionType, Play, Point } from '../domain/types';
-import { actionShape, type ActionShape } from './actionShapes';
+import { actionShape, PLAYBACK_BAR_WIDTH, type ActionShape } from './actionShapes';
 import { COURT_MARGIN, COURT_SIZE, TOKEN_RADIUS, toMeters } from './coords';
 import { freeThrowDashedArc, halfCourtPaths, FIBA, HALF_TRANSFORMS } from './court/fiba';
 import { BADGE_RADIUS, crossPath } from './markers';
@@ -88,7 +88,7 @@ export function createScene(
   },
 ): VideoScene {
   const shapes = play.actions.flatMap((action) => {
-    const shape = actionShape(play, action, play.court.type);
+    const shape = actionShape(play, action, play.court.type, PLAYBACK_BAR_WIDTH);
     return shape ? [{ action, shape }] : [];
   });
   const { legendLabel, scale = VIDEO_PX_PER_METER, ...rest } = options;
@@ -176,32 +176,29 @@ function text(
   ctx.restore();
 }
 
-type PlayState = 'past' | 'current' | 'future';
-
+/** Les courbes d'une seule étape : celle que la lecture est en train de jouer (décision 13). */
 function drawActions(
   ctx: CanvasRenderingContext2D,
   scene: VideoScene,
-  stateOf: (step: number) => PlayState,
-  hideBarAt: number | null,
+  step: number,
+  hideBar: boolean,
 ): void {
   const teamOf = new Map(scene.play.players.map((p) => [p.id, p.teamId]));
   for (const { action, shape } of scene.shapes) {
-    const state = stateOf(action.step);
+    if (action.step !== step) continue;
     const ink =
       teamOf.get(action.playerId) === 'defense' ? scene.colors.defense : scene.colors.offenseDark;
     ctx.save();
-    ctx.globalAlpha = state === 'past' ? 0.28 : state === 'future' ? 0.4 : 1;
     ctx.strokeStyle = ink;
     ctx.fillStyle = ink;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.lineWidth = action.type === 'dribble' ? 0.11 : 0.13;
     if (action.type === 'pass') ctx.setLineDash([0.28, 0.2]);
-    else if (state === 'future') ctx.setLineDash([0.12, 0.16]);
     ctx.stroke(new Path2D(shape.line));
     ctx.setLineDash([]);
     if (shape.head) polygon(ctx, shape.head);
-    if (shape.bar && hideBarAt !== action.step) {
+    if (shape.bar && !hideBar) {
       ctx.lineWidth = 0.18;
       ctx.beginPath();
       ctx.moveTo(shape.bar[0].x, shape.bar[0].y);
@@ -217,10 +214,7 @@ function drawActions(
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    ctx.save();
-    ctx.globalAlpha = state === 'current' ? 1 : 0.35;
     text(ctx, scene, String(action.step), shape.badge, 0.42, scene.colors.text);
-    ctx.restore();
   }
 }
 
@@ -348,14 +342,8 @@ export function drawFrame(ctx: CanvasRenderingContext2D, scene: VideoScene, t: n
   drawCourt(ctx, scene);
 
   const cursor = cursorAt(scene.timeline, t);
-  const stateOf = (step: number): PlayState => {
-    if (!cursor) return 'current';
-    if (step < cursor.step || (step === cursor.step && cursor.phase === 'done')) return 'past';
-    return step === cursor.step ? 'current' : 'future';
-  };
   // Règle 22 : la barre d'écran n'apparaît qu'à la fin de la courbe du poseur.
-  const hideBarAt = cursor && cursor.phase === 'A' ? cursor.step : null;
-  if (scene.showCurves) drawActions(ctx, scene, stateOf, hideBarAt);
+  if (scene.showCurves && cursor) drawActions(ctx, scene, cursor.step, cursor.phase === 'A');
 
   const frame = sample(scene.timeline, scene.play, t);
   drawTokens(ctx, scene, frame.players);

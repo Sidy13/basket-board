@@ -181,6 +181,11 @@ export function setScreenTarget(actionId: string, targetId: string | null): void
   report(usePlayStore.getState().setScreenTarget(actionId, targetId));
 }
 
+/** Tourne la barre d'un écran (règle 41) : une seule entrée dans l'historique. */
+export function setScreenBarAngle(actionId: string, degrees: number): void {
+  report(usePlayStore.getState().setScreenBarAngle(actionId, degrees));
+}
+
 export function deletePlayer(playerId: string): void {
   const { play, removePlayer } = usePlayStore.getState();
   const count = linkedActions(play, playerId).length;
@@ -237,6 +242,7 @@ export function clearAll(): void {
   if (play.players.length === 0 && play.actions.length === 0) return;
   if (!window.confirm(t('confirm.clear'))) return;
   clear();
+  useUiStore.getState().setPanel('players', true);
   useUiStore.getState().setStepView('all');
   useUiStore.getState().select(null);
 }

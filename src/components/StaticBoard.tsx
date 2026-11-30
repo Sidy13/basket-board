@@ -69,7 +69,6 @@ export function StaticBoard({ play, tokenStyle }: { play: Play; tokenStyle: Toke
           selected={false}
           invalid={false}
           interactive={false}
-          playState={null}
           hideBar={false}
           onSelect={noop}
         />
@@ -102,7 +101,6 @@ export function StaticBoard({ play, tokenStyle }: { play: Play; tokenStyle: Toke
           at={shape.badge}
           selected={false}
           invalid={false}
-          dim={false}
           onSelect={noop}
         />
       ))}

@@ -9,6 +9,7 @@ import {
   isValidScreenTarget,
   isValidStep,
 } from './rules';
+import { normalizeBarAngle } from './screenAngle';
 import { isStepTaken, normalizeSteps } from './steps';
 import {
   fail,
@@ -182,6 +183,19 @@ export function setScreenTarget(
   const updated = { ...action };
   if (targetId === null) delete updated.targetPlayerId;
   else updated.targetPlayerId = targetId;
+  return ok({ ...play, actions: play.actions.map((a) => (a.id === actionId ? updated : a)) });
+}
+
+/** Règle 41 : tourne la barre d'un écran. Revenir à 0 retire le réglage. */
+export function setScreenBarAngle(play: Play, actionId: string, degrees: number): Result<Play> {
+  const action = play.actions.find((a) => a.id === actionId);
+  if (!action || action.type !== 'screen') return fail('UNKNOWN_ACTION');
+  if (!Number.isFinite(degrees)) return fail('INVALID_ANGLE');
+  const angle = normalizeBarAngle(degrees);
+  if ((action.barAngle ?? 0) === angle) return ok(play);
+  const updated = { ...action };
+  if (angle === 0) delete updated.barAngle;
+  else updated.barAngle = angle;
   return ok({ ...play, actions: play.actions.map((a) => (a.id === actionId ? updated : a)) });
 }
 

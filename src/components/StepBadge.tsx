@@ -11,20 +11,18 @@ interface Props {
   selected: boolean;
   /** Action incohérente (règle 24). */
   invalid: boolean;
-  /** Pendant la lecture : pastille d'une étape jouée ou à venir. */
-  dim: boolean;
   /** additive : Maj / Ctrl / Cmd, pour ajouter à la sélection. */
   onSelect: (actionId: string, additive: boolean) => void;
 }
 
-function StepBadgeComponent({ actionId, step, at, selected, invalid, dim, onSelect }: Props) {
+function StepBadgeComponent({ actionId, step, at, selected, invalid, onSelect }: Props) {
   const onPointerDown = (e: PointerEvent<SVGGElement>) => {
     e.stopPropagation();
     onSelect(actionId, e.shiftKey || e.ctrlKey || e.metaKey);
   };
   return (
     <g
-      className={`${styles.badge} ${selected ? styles.selected : ''} ${invalid ? styles.invalid : ''} ${dim ? styles.dim : ''}`}
+      className={`${styles.badge} ${selected ? styles.selected : ''} ${invalid ? styles.invalid : ''}`}
       transform={`translate(${at.x} ${at.y})`}
       onPointerDown={onPointerDown}
       role="button"

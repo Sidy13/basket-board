@@ -17,7 +17,8 @@ function unwrap(r: Result<Play>): Play {
 }
 
 const P = (x: number, y: number): Point => ({ x, y });
-const OPTS: PlaybackOptions = DEFAULT_PLAYBACK_OPTIONS;
+// Temps mort fixe : le temps de lecture ajouté après un écran a ses propres tests (screenPlayback).
+const OPTS: PlaybackOptions = { ...DEFAULT_PLAYBACK_OPTIONS, screenHold: 0 };
 /** Demi-terrain : 15 m de large, 14 m de profondeur. */
 const meters = (a: Point, b: Point) => Math.hypot((b.x - a.x) * 15, (b.y - a.y) * 14);
 const close = (a: Point | null | undefined, b: Point, digits = 6) => {

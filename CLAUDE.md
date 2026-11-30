@@ -69,7 +69,7 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 | Déplacement sans balle | Trait plein, courbe, flèche à l'extrémité |
 | Dribble | Trait ondulé (zigzag lissé), flèche à l'extrémité |
 | Passe | Trait pointillé du porteur vers le receveur, flèche à l'extrémité |
-| Écran | Trait plein terminé par une barre perpendiculaire (forme de T) |
+| Écran | Trait plein terminé par une barre, perpendiculaire par défaut (forme de T) ; le coach peut la tourner (règle 41) |
 | Balle | Petit ballon orange accroché au porteur initial |
 | Numéro d'étape | Pastille numérotée posée près du début de la courbe |
 | Équipe 1 (attaque) | Cercles pleins, couleur principale (bleu par défaut) |
@@ -132,7 +132,7 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 8. **Passe** : l'émetteur doit être le porteur à cette étape, le receveur est un autre joueur de la même équipe. Après la passe, le receveur devient porteur.
 9. Dans une même étape, l'ordre d'évaluation est : (a) déplacements, dribbles et écrans, (b) passes. La position utilisée pour une passe est donc la **position d'arrivée** de chaque joueur à cette étape.
 10. **Position d'un joueur à l'étape n** = point final de sa dernière action de déplacement, dribble ou écran d'une étape `<= n`, sinon sa position initiale (décision 17 : le poseur reste à l'emplacement de son écran).
-11. **Écran** : le poseur est un joueur, la fin de la courbe indique l'emplacement de l'écran. La cible (défenseur ou coéquipier bénéficiaire) est optionnelle.
+11. **Écran** : le poseur est un joueur, la fin de la courbe indique l'emplacement de l'écran. La cible (défenseur ou coéquipier bénéficiaire) est optionnelle. L'orientation de la barre se règle (règle 41).
 12. Supprimer un joueur supprime toutes les actions qui lui sont liées (avec confirmation s'il y en a).
 13. Supprimer ou renuméroter une étape ne doit jamais créer de trou incohérent : les étapes sont **normalisées** automatiquement (1, 2, 3...) sans changer l'ordre relatif (décision 16).
 14. Toutes les coordonnées sont stockées en **coordonnées normalisées** (voir section 7), jamais en pixels.
@@ -177,6 +177,10 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 38. Installer un preset ajoute à la bibliothèque les systèmes **manquants** (id stable `preset-<slug>-<système>`) et **n'écrase jamais** un système déjà présent, même modifié (règle 27).
 39. Un preset ne s'installe qu'à la demande (bouton de l'onglet Playbooks), jamais au démarrage. Si son playbook (`preset-<slug>`) existe déjà, l'installation ne change rien. Le supprimer permet de le réinstaller ; ses systèmes, eux, restent.
 40. `notes` est optionnel, de type texte. Il n'entre pas dans `contentKey` (règle 29), voyage dans le JSON, le lien de partage et la duplication, et disparaît avec « Effacer tout ». Un `notes` qui n'est pas du texte rend l'import invalide (règle 36).
+
+### Règle de l'orientation d'un écran
+
+41. La barre d'un écran est **perpendiculaire à la fin de la courbe** par défaut. Le coach peut la tourner : `barAngle`, en degrés entiers dans **(-90, 90]** (une barre tournée de 180° est la même), positif dans le sens des aiguilles d'une montre, **relatif à cette perpendiculaire** (il reste juste en changeant de terrain ou en raccrochant la courbe). Il ne change ni les positions, ni la lecture, ni la cible. Absent = 0 : revenir à 0 retire le champ. C'est une modification de l'ardoise (`contentKey`, annulable).
 
 ---
 
@@ -229,6 +233,7 @@ basket-board/
 │   │   ├── steps.ts           # Normalisation / renumérotation des étapes
 │   │   ├── stepView.ts        # Vue par étape de la mise en place : courbes visibles, positions et porteur au début de l'étape
 │   │   ├── selection.ts       # Sélection de plusieurs actions d'une même étape
+│   │   ├── screenAngle.ts     # Orientation de la barre d'un écran (règle 41)
 │   │   ├── court.ts           # Dimensions FIBA en mètres (longueurs réelles)
 │   │   ├── arcLength.ts       # Longueurs cumulées et interpolation le long d'une courbe
 │   │   ├── playbook.ts        # Playbook : création, ajout, retrait, ordre, nettoyage, sérialisation (règles 32 à 35)
@@ -281,7 +286,10 @@ basket-board/
 │   │   ├── Toolbar.tsx        # En-tête : application et actions en haut, outils de dessin dessous
 │   │   ├── Icon.tsx           # Icônes au trait de l'interface (SVG, décoratives)
 │   │   ├── PlayerPalette.tsx
-│   │   ├── StepPanel.tsx      # Liste des étapes et incohérences à corriger
+│   │   ├── StepPanel.tsx      # Colonne de droite : étapes (cartes cliquables), notes, incohérences à corriger
+│   │   ├── ScreenHandle.tsx   # Poignée de rotation de la barre de l'écran sélectionné
+│   │   ├── PanelTab.tsx       # Tablette : onglet qui ouvre ou ferme un panneau latéral
+│   │   ├── useMediaQuery.ts   # Requête média suivie ; COMPACT_LAYOUT
 │   │   ├── PlaybackControls.tsx # Lecture, pause, reset, étape +/-, curseur, vitesse, courbes, quitter
 │   │   ├── StepViewBar.tsx    # En édition : « Afficher » toutes les courbes, une étape, la suivante, aucune
 │   │   ├── LibraryPanel.tsx   # Tiroir Bibliothèque, onglets Systèmes / Playbooks
@@ -469,6 +477,7 @@ export interface ScreenAction extends BaseAction {
   type: 'screen';
   path: Point[]; // trajet du poseur jusqu'à l'emplacement de l'écran
   targetPlayerId?: string; // joueur ciblé par l'écran (optionnel)
+  barAngle?: number; // barre tournée, en degrés dans (-90, 90] ; absent = perpendiculaire (règle 41)
 }
 
 export type Action = MoveAction | DribbleAction | PassAction | ScreenAction;
@@ -556,6 +565,7 @@ classDiagram
     class ScreenAction {
         +Point[] path
         +string targetPlayerId
+        +number barAngle
     }
 
     class Playbook {
@@ -797,6 +807,7 @@ export interface PlaybackOptions {
   maxPhaseA: number; // durée maxi d'une phase A, en s
   passDuration: number; // durée d'une passe, en s
   pauseBetweenSteps: number; // temps mort entre deux étapes, en s
+  screenHold: number; // après un écran : durée mini entre la fin des courbes et l'étape suivante, en s
   easing: boolean; // smoothstep sur chaque courbe, désactivé par défaut
 }
 
@@ -840,7 +851,7 @@ export function sample(
 export function cursorAt(tl: Timeline, t: number): { step: number; phase: 'A' | 'B' | 'done'; index: number } | null;
 ```
 
-Valeurs par défaut (`DEFAULT_PLAYBACK_OPTIONS`) : `baseSpeed = 5` m/s, `minPhaseA = 0.8`, `maxPhaseA = 3.0`, `passDuration = 0.5`, `pauseBetweenSteps = 0.25`, `easing = false`. Les longueurs sont mesurées **en mètres** (`court.ts`) et non en coordonnées normalisées : sur le terrain complet (28 x 15), le repère normalisé n'est pas isotrope et la vitesse varierait selon la direction. 5 m/s correspond à peu près aux 0,35 unité normalisée par seconde prévues au départ sur le demi-terrain.
+Valeurs par défaut (`DEFAULT_PLAYBACK_OPTIONS`) : `baseSpeed = 5` m/s, `minPhaseA = 0.8`, `maxPhaseA = 3.0`, `passDuration = 0.5`, `pauseBetweenSteps = 0.25`, `screenHold = 0.9`, `easing = false`. Les longueurs sont mesurées **en mètres** (`court.ts`) et non en coordonnées normalisées : sur le terrain complet (28 x 15), le repère normalisé n'est pas isotrope et la vitesse varierait selon la direction. 5 m/s correspond à peu près aux 0,35 unité normalisée par seconde prévues au départ sur le demi-terrain.
 
 ```mermaid
 flowchart TD
@@ -1135,7 +1146,8 @@ Réglage d'affichage (`uiStore.stepView` : `'all' | 'none' | n`), absent du mod�
 
 ### Écran
 
-- La barre perpendiculaire est dessinée à l'extrémité du `path`, orientée perpendiculairement à la tangente finale.
+- La barre est dessinée à l'extrémité du `path`, perpendiculaire à la tangente finale, puis tournée de `barAngle` (règle 41, décision 27). `markers.screenBar` sert au plateau, aux miniatures, au PDF et à la vidéo.
+- **Tourner la barre** : quand un écran seul est sélectionné, une **poignée ronde** apparaît au bout de la barre (`ScreenHandle`) ; on la fait glisser (pas de 5°, aperçu local, une seule entrée dans l'historique au relâchement). Le panneau de l'action propose aussi ↺ / ↻ 15° et « Perpendiculaire ».
 - Le poseur reste à l'emplacement de son écran (règle 10, décision 17) : sa courbe suivante part de là.
 - À la création, la cible est **devinée** : le joueur (hors poseur) le plus proche de l'extrémité au début de l'étape, à moins de 1,6 m. Le panneau de l'action permet de la changer ou de la retirer.
 - Si `targetPlayerId` est défini, afficher un lien discret (pointillé fin) vers la cible.
@@ -1153,9 +1165,9 @@ Réglage d'affichage (`uiStore.stepView` : `'all' | 'none' | n`), absent du mod�
 - **Easing** : léger ease-in-out (ex: `smoothstep`) sur `u`, activable. Désactivé par défaut pour garder une lecture lisible.
 - **Horloge** : utiliser le timestamp fourni par `requestAnimationFrame`, pas `Date.now()`. Calculer `dt` entre deux frames et le plafonner (ex: 50 ms) pour éviter un saut quand l'onglet revient au premier plan.
 - **Performance** : pendant la lecture, ne **pas** passer par le store React à chaque frame. Garder des `ref` vers les éléments SVG des jetons et de la balle et modifier leur `transform` directement dans la boucle. Le store de lecture ne notifie que les changements d'état (play, pause, fin) et un `t` rafraîchi à fréquence réduite pour le curseur.
-- **Rendu des courbes pendant la lecture** : afficher les courbes de l'étape en cours en pleine opacité, celles déjà jouées estompées, celles à venir en pointillé léger. Option pour les masquer.
+- **Rendu des courbes pendant la lecture** : **uniquement les courbes (et pastilles) de l'étape en cours**, en pleine opacité ; les étapes jouées et à venir ne sont pas affichées (décision 13, revue après le MVP). Option « Courbes » pour tout masquer. La vidéo suit la même règle.
 - **Étape précédente / suivante** : `seek` au début de la fenêtre de l'étape cible (`stepBounds`). "Étape précédente" revient d'abord au début de l'étape en cours si on y est depuis plus de 0,3 s (comme un lecteur multimédia).
-- **Écrans** (règle 22) : pendant la phase A de l'étape en cours, la barre de l'écran est masquée ; elle apparaît quand la courbe du poseur est finie.
+- **Écrans** (règle 22) : pendant la phase A de l'étape en cours, la barre de l'écran est masquée ; elle apparaît quand la courbe du poseur est finie. Comme les étapes jouées disparaissent, deux précautions la rendent lisible, à l'écran comme dans la vidéo : le jeton plein du poseur étant posé dessus, la barre est **élargie** (`PLAYBACK_BAR_WIDTH` = 1,7 m au lieu de 0,9) pour dépasser de chaque côté ; et après une étape avec écran, l'étape suivante attend que la barre ait été visible au moins `screenHold` = 0,9 s (le vol d'une passe compte).
 - **Incohérence** (règle 24) : `buildTimeline` s'arrête juste avant l'étape de la première incohérence de possession. La lecture joue les étapes valides puis s'interrompt avec un message et revient en édition. Si l'étape 1 est déjà incohérente, la lecture ne démarre pas.
 - **Lecture seule** (règle 23) : outils, annuler / rétablir, terrain et "Effacer tout" désactivés ; panneau latéral `inert` ; seul Échap reste actif au clavier (il quitte la lecture). Les jetons fantômes et le ballon statique sont masqués, un ballon de lecture suit le porteur.
 - **Contrôles** (`PlaybackControls`, sous le plateau) : en édition, Lecture et vitesse ; en lecture, retour au début, étape précédente, lecture / pause / rejouer, étape suivante, curseur de progression, "Étape n / N", vitesse (0,5x, 1x, 2x), bouton "Courbes" (décision 13) et "Quitter la lecture".
@@ -1231,6 +1243,10 @@ Réglage d'affichage (`uiStore.stepView` : `'all' | 'none' | n`), absent du mod�
 
 ### Interface : en-tête et bibliothèque
 
+- Trois zones : **joueurs et sélection à gauche**, terrain au centre, **étapes à droite**. Les colonnes sont **étroites** pour laisser la place au terrain (gauche 204 px, postes sur trois par ligne, panneau de sélection compact). La colonne des étapes n'a **pas de fond** : ses cartes translucides sont posées sur le fond du terrain. Quand un joueur ou une action est sélectionné, la colonne de gauche défile jusqu'à son panneau.
+- **Tablette** (`(pointer: coarse), (max-width: 1100px)`, `useMediaQuery`), en paysage comme en portrait : le terrain prend toute la largeur et chaque colonne s'ouvre par un **onglet** au bord du terrain (`PanelTab` : « Joueurs » à gauche, « Étapes » à droite). Un panneau ouvert **pousse** le terrain sans le recouvrir (on peut y glisser un joueur). État dans `uiStore.panels` : « Joueurs » est ouvert quand l'ardoise est vide (démarrage, nouvelle ardoise, « Effacer tout »). Rien ne s'ouvre tout seul pendant le dessin ; l'onglet de gauche devient « **Réglages** » avec un point orange quand une sélection attend.
+- **Messages** (`Toast`) : sous l'en-tête et transparents au toucher (`pointer-events: none`), pour ne jamais bloquer un bouton ; ils disparaissent seuls après 3,5 s.
+- La liste des étapes **montre qu'on peut cliquer** : phrase d'aide, une carte par étape avec un en-tête « Étape n · Voir » (« Tout » quand elle est affichée seule), et chaque action en bouton pleine largeur avec son type et un chevron.
 - Nom de l'application affiché : **Basket Board** (en-tête, titre d'onglet, nom de l'application installée).
 - En-tête sur **deux lignes**. En haut, tout aligné à gauche : l'application, « Hors ligne » / « Installer », les actions **Bibliothèque** et **Enregistrer**, puis le titre du système (point orange si modifié). En dessous : outils, « Même étape », annuler / rétablir, puis à droite le terrain et « Effacer tout ».
 - **Un style par famille**, pour ne pas les confondre : bouton d'action (contour, ou fond orange pour l'action principale), outil de dessin (réglette avec pastille claire et icône), mode activable (interrupteur), réglage du terrain (onglets soulignés), action destructive (texte rouge discret). Même logique dans la bibliothèque : onglets soulignés, boutons compacts, formats d'export accolés sous « Exporter », **« Importer JSON » mis en évidence** (bouton orange clair avec icône), actions secondaires en texte.
@@ -1304,7 +1320,7 @@ npm run format       # Prettier
 | 10 | La passe a-t-elle lieu après les déplacements de l'étape (phase B) ou pendant ? | **Tranché (M4)** : après (phase B) |
 | 11 | La lecture revient-elle aux positions initiales à la fin, ou reste-t-elle sur la position finale ? | **Tranché (M4)** : reste sur la position finale, bouton Rejouer |
 | 12 | Vitesse de base uniforme ou différente pour dribble et déplacement sans balle ? | **Tranché (M4)** : uniforme au MVP (5 m/s) |
-| 13 | Afficher les courbes pendant la lecture (estompées) ou les masquer ? | **Tranché (M4)** : étape en cours nette, jouées estompées, à venir en pointillé ; bouton "Courbes" pour masquer |
+| 13 | Afficher les courbes pendant la lecture (estompées) ou les masquer ? | **Revu (après M7)** : seulement les courbes de l'étape en cours (en M4 : jouées estompées et à venir en pointillé) ; bouton "Courbes" pour masquer |
 | 14 | Bibliothèque : enregistrement automatique de chaque système ou explicite ? | **Tranché (M5)** : brouillon auto, entrée dans la bibliothèque par enregistrement explicite |
 | 15 | Stockage de la bibliothèque : localStorage ou IndexedDB ? | **Tranché (M5)** : localStorage derrière un adaptateur `KeyValueStorage` (IndexedDB si la taille pose problème) |
 | 16 | Normalisation des étapes (règle 13) : proposée ou automatique ? | **Tranché** : automatique, annulable par Ctrl+Z |
@@ -1318,6 +1334,7 @@ npm run format       # Prettier
 | 24 | Hors ligne : `vite-plugin-pwa` (Workbox) ou service worker maison ? | **Tranché (M7)** : service worker maison (~80 lignes) généré par un petit plugin Vite, aucune dépendance |
 | 25 | Où écrire l'explication d'un système ? | **Tranché** : champ optionnel `notes` du `Play` (schéma inchangé, version 1, champ absent = sans notes). Pas d'éditeur au MVP : alimenté par les presets et l'import JSON |
 | 26 | Playbooks prêts à l'emploi : installés au démarrage, ou à la demande ? | **Tranché** : à la demande, ids stables, sans écraser le travail du coach (règles 38 et 39) |
+| 27 | Barre d'écran : toujours perpendiculaire, ou orientable ? | **Tranché** : orientable par le coach, perpendiculaire par défaut ; champ optionnel `barAngle` relatif à la perpendiculaire (schéma inchangé, version 1, champ absent = 0) |
 
 Si une de ces décisions bloque un développement, **demande** au lieu de choisir silencieusement.
 
