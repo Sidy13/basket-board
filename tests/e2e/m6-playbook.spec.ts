@@ -117,18 +117,33 @@ test('critère M6 : un playbook de 10 ardoises s’exporte en un seul PDF', asyn
   await library(page).getByRole('button', { name: 'Exporter PDF' }).click();
   await expect.poll(() => printed(page)).toBe(1);
   await expect(page.locator('[data-print-root]')).toBeAttached();
-  // Couverture + 10 pages, dans l'ordre du playbook.
+  // Couverture + une page par étape (2 par système), dans l'ordre du playbook.
   const pages = page.locator('[data-print-page]');
-  await expect(pages).toHaveCount(11);
-  await expect(pages.nth(9).locator('h2')).toHaveText('Système 10');
-  await expect(pages.nth(1).locator('ol[aria-label="Étapes"]')).toContainText('G : dribble');
-  await expect(pages.nth(1).locator('ol[aria-label="Étapes"]')).toContainText('Passe G → SG');
+  await expect(pages).toHaveCount(21);
+  for (const i of [17, 18]) await expect(pages.nth(i).locator('h2')).toHaveText('Système 10');
+  // Chaque page ne décrit et ne dessine que son étape.
+  const first = pages.nth(1);
+  const second = pages.nth(2);
+  await expect(first).toHaveAttribute('data-print-step', '1');
+  await expect(first.locator('.print-step')).toHaveText('Étape 1 / 2');
+  await expect(first.locator('ol[aria-label="Étapes"]')).toContainText('G : dribble');
+  await expect(first.locator('ol[aria-label="Étapes"]')).not.toContainText('Passe');
+  await expect(first.locator('[data-action-id]')).toHaveCount(1);
+  await expect(second.locator('.print-step')).toHaveText('Étape 2 / 2');
+  await expect(second.locator('ol[aria-label="Étapes"]')).toContainText('Passe G → SG');
+  await expect(second.locator('[data-action-type]')).toHaveCount(1);
+  await expect(second.locator('[data-action-type="pass"]')).toHaveCount(1);
+  // Étape 2 : le meneur est dessiné plein là où son dribble l'a mené, sans fantôme.
+  const meneur = (n: number) =>
+    pages.nth(n).locator('[data-player-id="g"]').getAttribute('transform');
+  expect(await meneur(2)).not.toBe(await meneur(1));
+  await expect(second.locator('[data-ghost-id]')).toHaveCount(0);
   expect(await page.title()).toBe('Attaque placée U15');
 
-  // Le PDF réellement produit par le moteur d'impression : 11 pages.
+  // Le PDF réellement produit par le moteur d'impression : 21 pages.
   const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true });
   const pageCount = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
-  expect(pageCount).toBe(11);
+  expect(pageCount).toBe(21);
   if (info.project.name === 'desktop') {
     const { writeFile } = await import('node:fs/promises');
     await writeFile('test-results/m6-playbook.pdf', pdf);
@@ -211,6 +226,7 @@ test('export PDF de l’ardoise courante et export vidéo de la lecture', async 
   await stubPrint(page);
   await library(page).getByRole('button', { name: 'Exporter PDF' }).click();
   await expect.poll(() => printed(page)).toBe(1);
+  // Une seule étape : une seule page.
   await expect(page.locator('[data-print-page]')).toHaveCount(1);
   await expect(page.locator('[data-print-page="cover"]')).toHaveCount(0);
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
@@ -258,4 +274,35 @@ test('export vidéo annulable', async ({ page }) => {
   await expect(progress).toHaveCount(0);
   await page.waitForTimeout(500);
   expect(downloaded).toBe(false);
+});
+
+test('playbooks prêts à l’emploi : une page par étape, les explications ne débordent pas', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop');
+  test.setTimeout(120_000);
+  await page.goto('/');
+  await openPlaybooks(page);
+  const presets = await page.locator('[data-preset]').count();
+  expect(presets).toBe(5);
+  for (let i = 0; i < presets; i++) {
+    const preset = page.locator('[data-preset]').nth(i);
+    const title = (await preset.getAttribute('aria-label'))!;
+    await preset.getByRole('button', { name: 'Ajouter à mes playbooks' }).click();
+    await stubPrint(page);
+    await library(page).getByRole('button', { name: 'Exporter PDF' }).first().click();
+    await expect(page.locator('[data-print-root]')).toBeAttached();
+    await expect.poll(() => printed(page)).toBeGreaterThan(0);
+    const planned = await page.locator('[data-print-page]').count();
+    const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true });
+    const produced = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+    // Autant de feuilles que de pages prévues : aucune ne déborde sur la suivante.
+    expect(produced, title).toBe(planned);
+    expect(planned).toBeGreaterThan(10);
+    const { writeFile } = await import('node:fs/promises');
+    if (i === 0) await writeFile('test-results/preset-par-etape.pdf', pdf);
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect(page.locator('[data-print-root]')).toHaveCount(0);
+    await library(page).getByRole('button', { name: 'Retour aux playbooks' }).click();
+  }
 });

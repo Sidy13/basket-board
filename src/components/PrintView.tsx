@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import { printPages } from '../domain/printPages';
 import { usePrintStore } from '../store/printStore';
 import { useUiStore } from '../store/uiStore';
 import { t } from '../i18n';
@@ -8,8 +9,9 @@ import { StepLegend } from './StepLegend';
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' });
 
 /**
- * Document imprimé (export PDF) : couverture et sommaire pour un playbook, puis une page par
- * ardoise (titre, terrain, légende des étapes). Invisible à l'écran (voir global.css).
+ * Document imprimé (export PDF) : couverture et sommaire pour un playbook, puis **une page par
+ * étape** de chaque système (titre, terrain, description de l'étape ; l'explication du système
+ * sur sa première page). Invisible à l'écran (voir global.css).
  */
 export function PrintView() {
   const job = usePrintStore((s) => s.job);
@@ -33,27 +35,40 @@ export function PrintView() {
           </ol>
         </section>
       )}
-      {job.plays.map((play, i) => (
-        <section key={play.id} className="print-page" data-print-page={play.id}>
-          <header className="print-header">
-            <h2>{play.title || t('library.untitled')}</h2>
-            {job.cover && (
-              <span className="print-muted">{t('print.page', { n: i + 1, total })}</span>
+      {printPages(job.plays).map(({ play, step, stepCount, systemIndex }, i, pages) => {
+        const first = i === 0 || pages[i - 1]!.systemIndex !== systemIndex;
+        const notes = first ? play.notes : undefined;
+        return (
+          <section
+            key={`${play.id}:${step}`}
+            className={`print-page ${notes ? 'print-with-notes' : ''}`}
+            data-print-page={play.id}
+            data-print-step={step ?? 0}
+          >
+            <header className="print-header">
+              <h2>{play.title || t('library.untitled')}</h2>
+              {job.cover && (
+                <span className="print-muted">
+                  {t('print.page', { n: systemIndex + 1, total })}
+                </span>
+              )}
+            </header>
+            {step !== null && (
+              <p className="print-step">{t('playback.stepOf', { step, total: stepCount })}</p>
             )}
-          </header>
-          <div className="print-board">
-            <StaticBoard play={play} tokenStyle={tokenStyle} />
-          </div>
-          <h3>{t('print.steps')}</h3>
-          <StepLegend play={play} />
-          {play.notes && (
-            <>
-              <h3>{t('print.notes')}</h3>
-              <p className="print-notes">{play.notes}</p>
-            </>
-          )}
-        </section>
-      ))}
+            <div className="print-board">
+              <StaticBoard play={play} step={step} tokenStyle={tokenStyle} />
+            </div>
+            <StepLegend play={{ ...play, actions: play.actions.filter((a) => a.step === step) }} />
+            {notes && (
+              <>
+                <h3>{t('print.notes')}</h3>
+                <p className="print-notes">{notes}</p>
+              </>
+            )}
+          </section>
+        );
+      })}
     </div>,
     document.body,
   );

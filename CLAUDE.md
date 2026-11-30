@@ -44,7 +44,7 @@ Le coach (ou son staff) doit pouvoir, en quelques gestes :
 | Phase | Sous-division d'une étape : phase A (déplacements, dribbles, écrans), puis phase B (passes). |
 | Système | Synonyme coach d'une ardoise enregistrée (ex: "Horns", "Flex"). Dans le code, c'est un `Play`. |
 | Bibliothèque | Ensemble des systèmes enregistrés sur l'appareil. Permet de lister, rechercher, rouvrir, revoir (lecture), dupliquer, renommer et supprimer des systèmes. |
-| Playbook | Liste **ordonnée** de systèmes avec un titre (ex : « Attaque placée U15 »). Ne contient que des références : un système peut être dans plusieurs playbooks. S'exporte en un PDF (une page par système). |
+| Playbook | Liste **ordonnée** de systèmes avec un titre (ex : « Attaque placée U15 »). Ne contient que des références : un système peut être dans plusieurs playbooks. S'exporte en un PDF (une page par étape de chaque système). |
 | Lien de partage | Adresse de l'application qui contient tout un système (compressé dans le fragment `#play=...`). L'ouvrir charge ce système comme brouillon non enregistré, sans compte ni serveur. |
 | Notes | Explication écrite d'un système (champ `notes` du `Play`, texte libre, lecture seule dans l'interface). Affichée au-dessus de la liste des étapes et sur la page du PDF. |
 | Playbook prêt à l'emploi (preset) | Playbook écrit d'avance, livré avec l'application et installé à la demande depuis l'onglet Playbooks (ex : « Pivot sans balle »). Une fois installé, ce sont des systèmes et un playbook ordinaires. |
@@ -165,7 +165,7 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 32. Un playbook a un `id` unique, un titre **non vide** (après `trim`) et une liste **ordonnée** de systèmes, chacun **au plus une fois**. Seuls des systèmes existants peuvent y être ajoutés.
 33. Un système peut appartenir à plusieurs playbooks. Supprimer un système de la bibliothèque le **retire de tous les playbooks**, qui restent en place.
 34. Supprimer un playbook, ou en retirer un système, ne supprime **jamais** de système de la bibliothèque.
-35. L'ordre du playbook est l'**ordre des pages** du PDF exporté, précédées d'une couverture avec sommaire.
+35. L'ordre du playbook est l'**ordre des pages** du PDF exporté, précédées d'une couverture avec sommaire. Chaque système y occupe **une page par étape**, dans l'ordre des étapes (une seule page, le placement, s'il n'a aucune action).
 
 ### Règles du partage
 
@@ -233,6 +233,7 @@ basket-board/
 │   │   ├── steps.ts           # Normalisation / renumérotation des étapes
 │   │   ├── stepView.ts        # Vue par étape de la mise en place : courbes visibles, positions et porteur au début de l'étape
 │   │   ├── selection.ts       # Sélection de plusieurs actions d'une même étape
+│   │   ├── printPages.ts      # Pages du PDF (une par étape) et situation d'une étape
 │   │   ├── screenAngle.ts     # Orientation de la barre d'un écran (règle 41)
 │   │   ├── court.ts           # Dimensions FIBA en mètres (longueurs réelles)
 │   │   ├── arcLength.ts       # Longueurs cumulées et interpolation le long d'une courbe
@@ -296,9 +297,9 @@ basket-board/
 │   │   ├── SystemsTab.tsx     # Systèmes : rechercher, ouvrir, revoir, dupliquer, renommer, supprimer, imports / exports
 │   │   ├── PlaybooksTab.tsx   # Playbooks : liste, création, détail (ordre, retrait, ajout), export PDF
 │   │   ├── PlayThumbnail.tsx  # Miniature SVG calculée à partir du Play (rien n'est stocké en image)
-│   │   ├── StaticBoard.tsx    # Ardoise figée (mêmes composants que le plateau, sans interaction) pour l'impression
+│   │   ├── StaticBoard.tsx    # Ardoise figée d'une étape (mêmes composants que le plateau, sans interaction) pour l'impression
 │   │   ├── StepLegend.tsx     # Légende écrite des étapes (« G : dribble », « Passe G → SG »)
-│   │   ├── PrintView.tsx      # Document imprimable : couverture + sommaire, une page par système
+│   │   ├── PrintView.tsx      # Document imprimable : couverture + sommaire, une page par étape
 │   │   ├── ExportProgress.tsx # Progression de l'export vidéo, avec Annuler
 │   │   └── AppStatus.tsx      # Barre d'outils : témoin « Hors ligne », bouton « Installer »
 │   ├── persistence/
@@ -1217,8 +1218,9 @@ Réglage d'affichage (`uiStore.stepView` : `'all' | 'none' | n`), absent du mod�
 ### Playbooks, PDF et vidéo (M6)
 
 - **Playbooks** : clé `basket-board:playbook:<id>`, sans index (ils sont peu nombreux), un playbook illisible est ignoré. Onglet « Playbooks » de la bibliothèque : créer (titre obligatoire), ouvrir le détail, **revoir** un système en lecture animée directement depuis la liste (bouton ▶, même chemin que « Revoir » de l'onglet Systèmes : `openSystem(id, true)`, règles 29 et 30), ordonner avec ↑ / ↓ (cibles de 44 px, plus fiable au doigt qu'un glisser), retirer, ajouter des systèmes, renommer, supprimer, exporter en PDF. Supprimer un système appelle `prunePlays` sur chaque playbook (règle 33).
-- **PDF** (décision 21) : `PrintView` est rendu dans un portail, invisible à l'écran. `exportCommands.print` l'affiche, attend deux frames, met le titre du playbook dans `document.title` (nom du fichier proposé), puis appelle `window.print()`. Le coach choisit « Enregistrer en PDF ». À `afterprint`, le document imprimable disparaît. Les styles sont dans `global.css` (`@media print`, A4 portrait, une page par système, `print-color-adjust: exact`). Chaque page montre le titre, l'ardoise figée (`StaticBoard`, mêmes composants que le plateau) et la légende écrite des étapes. Un système illisible est sauté, avec un message.
-- **Export PDF de l'ardoise courante** : même mécanisme, une seule page, sans couverture.
+- **PDF** (décision 21) : `PrintView` est rendu dans un portail, invisible à l'écran. `exportCommands.print` l'affiche, attend deux frames, met le titre du playbook dans `document.title` (nom du fichier proposé), puis appelle `window.print()`. Le coach choisit « Enregistrer en PDF ». À `afterprint`, le document imprimable disparaît. Les styles sont dans `global.css` (`@media print`, A4 portrait, `print-color-adjust: exact`).
+- **Une page par étape** (`domain/printPages.ts`, règle 35) : titre du système, « Étape n / N », terrain, description écrite de l'étape. Le terrain montre la **situation de l'étape**, comme la vue « une étape » du plateau : joueurs en jetons pleins à leur position du début de l'étape (pas de fantômes), balle chez le porteur de ce moment, seules les courbes de l'étape. L'explication (`notes`) est sur la **première page** du système, où le terrain est plus petit (135 mm au lieu de 190) pour qu'elle tienne : `tests/e2e/m6-playbook.spec.ts` vérifie qu'aucune page des playbooks prêts à l'emploi ne déborde. Un système illisible est sauté, avec un message.
+- **Export PDF de l'ardoise courante** : même mécanisme (une page par étape), sans couverture.
 - **Vidéo** (décision 22) : `canvasFrame.drawFrame` redessine la lecture sur un canvas 2D (mêmes formes, `Path2D` sur les chemins SVG, couleurs lues dans les variables CSS, titre et « Étape n / N » en haut). `video.recordVideo` capture le canvas (`captureStream`) avec `MediaRecorder`, **en temps réel**, avec 0,6 s de pose avant et 1,2 s après. Le format est MP4 si le navigateur le produit (Safari, iPad), sinon WebM. L'export est refusé si l'ardoise est vide ou a des actions « À corriger ». Avant d'enregistrer, une boîte propose **« Avec les courbes »** ou **« Sans les courbes »** (sans : ni courbes, ni pastilles, ni barres d'écran ; joueurs et balle seulement). Avec les courbes, un bandeau en bas de la vidéo donne la **légende des tracés** (`rendering/videoLegend.ts`) : uniquement les types **présents dans le système**, dessinés avec les mêmes marqueurs que le plateau ; il est absent sans les courbes. Une fenêtre montre la progression et permet d'annuler.
 
 ### Notes et playbooks prêts à l'emploi

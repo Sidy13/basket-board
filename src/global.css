@@ -138,10 +138,19 @@ button:focus-visible {
     line-height: 1.4;
     white-space: pre-line;
   }
+  .print-step {
+    margin: 0;
+    font-size: 14pt;
+    font-weight: 700;
+  }
   .print-board svg {
     display: block;
     width: 100%;
-    max-height: 170mm;
+    max-height: 190mm;
+  }
+  /* Première page d'un système expliqué : le terrain laisse la place au texte. */
+  .print-with-notes .print-board svg {
+    max-height: 135mm;
   }
   * {
     -webkit-print-color-adjust: exact;
