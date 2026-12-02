@@ -6,7 +6,8 @@ import type { Play } from '../domain/types';
 import { t } from '../i18n';
 import { usePlaybackStore } from '../playback/playbackStore';
 import { loadDraft, loadPrefs, saveDraft, savePrefs } from '../persistence/draft';
-import { exportJson, exportPng, readJsonFile } from '../persistence/exporters';
+import { exportJson, exportPng } from '../persistence/exporters';
+import { parseImportFile } from '../persistence/importFile';
 import { copyAs, normalizeTitle, renamed } from '../persistence/library';
 import { StorageQuotaError } from '../persistence/localStorage';
 import { requestPersistentStorage } from '../pwa/register';
@@ -14,6 +15,7 @@ import { boardSvg } from '../rendering/boardHandle';
 import { openDialog } from './dialogStore';
 import { isDirty, library, playbookStore, storage, useLibraryStore } from './libraryStore';
 import { newId, usePlayStore } from './playStore';
+import { useTutorialStore } from './tutorialStore';
 import { useUiStore } from './uiStore';
 
 const nowIso = () => new Date().toISOString();
@@ -217,16 +219,21 @@ export function exportCurrentJson(): void {
 
 /** Importe un fichier JSON comme nouveau brouillon (non enregistré dans la bibliothèque). */
 export async function importJsonFile(file: File): Promise<void> {
-  const parsed = await readJsonFile(file);
+  const parsed = parseImportFile(await file.text());
   if (!parsed.ok) {
     notify(`library.import.${parsed.error}`);
     return;
   }
+  if (parsed.kind === 'playbook') {
+    // Un playbook contient plusieurs systèmes : il s'importe depuis l'onglet Playbooks.
+    notify('library.import.IS_PLAYBOOK');
+    return;
+  }
   usePlaybackStore.getState().stop();
   if (!(await confirmLeave())) return;
-  loadIntoBoard(parsed.value, null);
+  loadIntoBoard(parsed.play, null);
   useLibraryStore.getState().setPanelOpen(false);
-  notify('library.imported', { title: parsed.value.title || t('library.untitled') }, 'info');
+  notify('library.imported', { title: parsed.play.title || t('library.untitled') }, 'info');
 }
 
 export async function exportCurrentPng(): Promise<void> {
@@ -274,6 +281,8 @@ export function initPersistence(): void {
   const flush = () => {
     clearTimeout(timer);
     timer = undefined;
+    // « Exemple Tuto » n'est jamais écrit dans le brouillon : l'ardoise du coach est rétablie après.
+    if (useTutorialStore.getState().active) return;
     const { openId, baseline } = useLibraryStore.getState();
     try {
       saveDraft(storage, { play: usePlayStore.getState().play, openId, baseline });

@@ -98,7 +98,7 @@ export function PlayerPalette() {
   };
 
   return (
-    <section className={styles.palette} aria-label={t('palette.title')}>
+    <section className={styles.palette} aria-label={t('palette.title')} data-tour="palette">
       <div className={styles.styleRow}>
         <span className={styles.styleLabel} id="token-style-label">
           {t('tokenStyle.label')}

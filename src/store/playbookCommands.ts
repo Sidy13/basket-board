@@ -2,13 +2,19 @@
 import {
   addPlays,
   createPlaybook,
+  planImport,
+  type PlaybookBundle,
+  playbookBundleToJSON,
   movePlay,
   removePlay,
   renamePlaybook,
   type Playbook,
   type PlaybookResult,
 } from '../domain/playbook';
+import type { Play } from '../domain/types';
 import { t } from '../i18n';
+import { download, fileName } from '../persistence/exporters';
+import { parseImportFile } from '../persistence/importFile';
 import { openDialog } from './dialogStore';
 import { askTitle, reportStorageError } from './libraryCommands';
 import { library, playbookStore, useLibraryStore } from './libraryStore';
@@ -90,4 +96,103 @@ export function removeFromPlaybook(id: string, playId: string): void {
 
 export function movePlaybookItem(id: string, from: number, to: number): void {
   update(id, (pb) => movePlay(pb, from, to, nowIso()));
+}
+
+// --- Fichier playbook : export et import (règles 42 à 44) -----------------------------------
+
+/** Exporte le playbook en un fichier JSON : son titre et tous ses systèmes, dans l'ordre. */
+export function exportPlaybookJson(id: string): void {
+  const pb = playbookStore.get(id);
+  if (!pb) return;
+  const plays: Play[] = [];
+  let skipped = 0;
+  for (const playId of pb.playIds) {
+    const r = library.get(playId);
+    if (r.ok) plays.push(r.value);
+    else skipped++;
+  }
+  if (plays.length === 0) {
+    useUiStore.getState().notify('playbook.exportEmpty');
+    return;
+  }
+  if (skipped > 0) useUiStore.getState().notify('playbook.exportSkipped', { count: skipped });
+  download(
+    new Blob([playbookBundleToJSON(pb.title, plays)], { type: 'application/json' }),
+    fileName(pb.title, 'json'),
+  );
+}
+
+/** Systèmes déjà dans la bibliothèque, par id (les entrées illisibles sont ignorées). */
+function existingPlays(): Map<string, Play> {
+  const out = new Map<string, Play>();
+  for (const item of library.list()) {
+    const r = library.get(item.id);
+    if (r.ok) out.set(item.id, r.value);
+  }
+  return out;
+}
+
+/**
+ * Importe des fichiers JSON dans l'onglet Playbooks (règles 42 à 44) :
+ * - un fichier playbook recrée le playbook et ses systèmes ;
+ * - des fichiers de systèmes forment ensemble un nouveau playbook (titre demandé).
+ * Tout ou rien : un fichier invalide, ou l'annulation du titre, n'écrit rien.
+ */
+export async function importPlaybookFiles(files: File[]): Promise<void> {
+  const notify = useUiStore.getState().notify;
+  const bundles: PlaybookBundle[] = [];
+  const loose: Play[] = [];
+  for (const file of files) {
+    const r = parseImportFile(await file.text());
+    if (!r.ok) {
+      notify(`playbook.import.${r.error}`, { name: file.name });
+      return;
+    }
+    if (r.kind === 'playbook') bundles.push(r.bundle);
+    else if (loose.some((p) => p.id === r.play.id)) {
+      notify('playbook.import.DUPLICATE', { name: file.name });
+      return;
+    } else loose.push(r.play);
+  }
+  if (bundles.length === 0 && loose.length === 0) return;
+
+  const groups = [...bundles];
+  if (loose.length > 0) {
+    const title = await askTitle(
+      t('playbook.importTitle'),
+      loose.length === 1 ? loose[0]!.title : t('playbook.importDefault'),
+    );
+    if (title === null) return;
+    groups.push({ title, plays: loose });
+  }
+
+  const known = existingPlays();
+  const created: Playbook[] = [];
+  for (const group of groups) {
+    const plan = planImport(group.plays, known, newId);
+    try {
+      for (const play of plan.toSave) {
+        library.save(play);
+        known.set(play.id, play);
+      }
+    } catch (e) {
+      reportStorageError(e);
+      useLibraryStore.getState().refresh();
+      return;
+    }
+    const now = nowIso();
+    const empty = createPlaybook(newId(), group.title, now);
+    if (!empty.ok) continue;
+    const filled = addPlays(empty.value, plan.playIds, new Set(known.keys()), now);
+    if (filled.ok && persist(filled.value)) created.push(filled.value);
+  }
+  if (created.length === 0) return;
+  const lib = useLibraryStore.getState();
+  lib.refresh();
+  if (created.length === 1) {
+    lib.editPlaybook(created[0]!.id);
+    notify('playbook.imported', { title: created[0]!.title, count: created[0]!.playIds.length });
+  } else {
+    notify('playbook.importedMany', { count: created.length });
+  }
 }

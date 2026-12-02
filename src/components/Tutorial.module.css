@@ -1,0 +1,121 @@
+/* Couche au-dessus de tout (bibliothèque 30, dialogues 40) : elle capte aussi les clics, l'écran
+   derrière est figé pendant le tutoriel. */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
+/* Cadre sur l'élément expliqué : son ombre géante assombrit tout le reste, un peu seulement. */
+.spot {
+  position: fixed;
+  border-radius: 10px;
+  box-shadow: 0 0 0 200vmax rgb(10 16 24 / 0.5);
+  transition:
+    left 0.25s ease,
+    top 0.25s ease,
+    width 0.25s ease,
+    height 0.25s ease;
+  pointer-events: none;
+}
+.lit {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.bubble {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(330px, calc(100vw - 20px));
+  padding: 16px 16px 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 0.35);
+}
+/* Pointe : un carré tourné, du côté de l'élément. */
+.arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--surface);
+  transform: rotate(45deg);
+}
+.bubble[data-side='bottom'] .arrow {
+  top: -7px;
+}
+.bubble[data-side='top'] .arrow {
+  bottom: -7px;
+}
+.bubble[data-side='right'] .arrow {
+  left: -7px;
+}
+.bubble[data-side='left'] .arrow {
+  right: -7px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1rem;
+}
+.text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* 14 px entre deux lignes repliées : les zones tactiles de 44 px ne se chevauchent pas. */
+  gap: 14px 8px;
+  margin-top: 6px;
+}
+.spacer {
+  flex: 1;
+}
+.progress {
+  font: 600 0.74rem/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.skip,
+.back,
+.next {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font: 600 0.8rem/1 var(--font);
+  white-space: nowrap;
+}
+.skip {
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+}
+.skip:hover {
+  text-decoration: underline;
+}
+.back {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+.next {
+  min-width: 70px;
+  border: 1px solid var(--accent-strong);
+  background: var(--accent-strong);
+  color: #fff;
+}
+.next:hover {
+  filter: brightness(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spot {
+    transition: none;
+  }
+}

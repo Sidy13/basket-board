@@ -1,10 +1,22 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/** Tutoriel déjà vu : sans cela il s'ouvrirait au premier lancement de chaque test. */
+const tutorialSeen = (origin: string) => ({
+  origin,
+  localStorage: [{ name: 'basket-board:tutorial', value: 'done' }],
+});
+
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:5199' },
+  use: {
+    baseURL: 'http://localhost:5199',
+    storageState: {
+      cookies: [],
+      origins: [tutorialSeen('http://localhost:5199'), tutorialSeen('http://localhost:5200')],
+    },
+  },
   webServer: [
     {
       command: 'npx vite --port 5199 --strictPort --bypass-lock',

@@ -4,6 +4,7 @@ import { App } from './components/App';
 import { initPwa } from './pwa/register';
 import { initPersistence } from './store/libraryCommands';
 import { openSharedLink } from './store/shareCommands';
+import { initTutorial } from './store/tutorialCommands';
 import './global.css';
 
 const root = document.getElementById('root');
@@ -12,6 +13,8 @@ if (!root) throw new Error('Élément #root introuvable');
 // Brouillon et préférences restaurés avant le premier rendu (CLAUDE.md 9, "Bibliothèque").
 initPersistence();
 initPwa();
+// Premier lancement : le tutoriel s'ouvre (avant que le lien de partage éventuel soit consommé).
+initTutorial();
 
 createRoot(root).render(
   <StrictMode>

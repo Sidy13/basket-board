@@ -98,3 +98,157 @@ describe('Sérialisation et stockage des playbooks', () => {
     expect(store.get('pb2')).toBeNull();
   });
 });
+
+// --- Fichier playbook (règles 42 à 44) ---------------------------------------------------
+import {
+  isPlaybookFile,
+  planImport,
+  playbookBundleFromObject,
+  playbookBundleToJSON,
+} from '../../src/domain/playbook';
+import { parseImportFile } from '../../src/persistence/importFile';
+import { addAction, addPlayer, setBallHolder } from '../../src/domain/play';
+import { toJSON } from '../../src/domain/serialization';
+import type { Play } from '../../src/domain/types';
+import { emptyPlay, player } from './fixtures';
+
+function system(id: string, title: string, endY = 0.5): Play {
+  let play: Play = { ...emptyPlay(), id, title };
+  const add = (r: ReturnType<typeof addPlayer>) => {
+    if (!r.ok) throw new Error(r.error);
+    play = r.value;
+  };
+  add(addPlayer(play, player(`${id}-g`, 'offense', 'G', { x: 0.5, y: 0.8 })));
+  add(setBallHolder(play, `${id}-g`));
+  add(
+    addAction(play, {
+      id: `${id}-a`,
+      type: 'move',
+      playerId: `${id}-g`,
+      step: 1,
+      path: [
+        { x: 0.5, y: 0.8 },
+        { x: 0.6, y: endY },
+      ],
+    }),
+  );
+  return play;
+}
+
+describe('Règle 42 : un fichier playbook contient le titre et tous ses systèmes, dans l’ordre', () => {
+  const plays = [system('a', 'Horns'), system('b', 'Flex')];
+
+  it('se relit à l’identique, systèmes dans le même ordre', () => {
+    const json = playbookBundleToJSON('Attaque U15', plays);
+    const r = playbookBundleFromObject(JSON.parse(json));
+    expect(r).toEqual({ ok: true, value: { title: 'Attaque U15', plays } });
+    expect(JSON.parse(json).plays.map((p: Play) => p.id)).toEqual(['a', 'b']);
+  });
+
+  it('chaque système est écrit sous sa forme canonique (octet pour octet)', () => {
+    const json = playbookBundleToJSON('X', plays);
+    expect(json).toContain(toJSON(plays[0]!));
+    expect(json).toContain(toJSON(plays[1]!));
+  });
+
+  it('se distingue d’un système', () => {
+    expect(isPlaybookFile(JSON.parse(playbookBundleToJSON('X', plays)))).toBe(true);
+    expect(isPlaybookFile(JSON.parse(toJSON(plays[0]!)))).toBe(false);
+    expect(isPlaybookFile(null)).toBe(false);
+  });
+
+  it('refuse tout le fichier si un système est invalide, sans rien importer', () => {
+    const raw = JSON.parse(playbookBundleToJSON('X', plays));
+    raw.plays[1].players = 'oups';
+    expect(playbookBundleFromObject(raw)).toEqual({ ok: false, error: 'INVALID_PLAY' });
+    raw.plays[1] = { ...raw.plays[0], schemaVersion: 9 };
+    expect(playbookBundleFromObject(raw)).toEqual({ ok: false, error: 'UNKNOWN_VERSION' });
+  });
+
+  it('refuse un titre vide, des systèmes en double ou une version inconnue', () => {
+    const base = JSON.parse(playbookBundleToJSON('X', plays));
+    expect(playbookBundleFromObject({ ...base, title: '  ' })).toEqual({
+      ok: false,
+      error: 'INVALID_PLAYBOOK',
+    });
+    expect(playbookBundleFromObject({ ...base, plays: [base.plays[0], base.plays[0]] })).toEqual({
+      ok: false,
+      error: 'INVALID_PLAYBOOK',
+    });
+    expect(playbookBundleFromObject({ ...base, schemaVersion: 2 })).toEqual({
+      ok: false,
+      error: 'UNKNOWN_VERSION',
+    });
+    expect(playbookBundleFromObject({ ...base, plays: 'non' })).toEqual({
+      ok: false,
+      error: 'INVALID_PLAYBOOK',
+    });
+  });
+});
+
+describe('Règle 43 : importer n’écrase jamais un système existant', () => {
+  const ids = ['n1', 'n2', 'n3'];
+  const fresh = () => {
+    const queue = [...ids];
+    return () => queue.shift()!;
+  };
+
+  it('un id libre est ajouté tel quel', () => {
+    const plan = planImport([system('a', 'Horns')], new Map(), fresh());
+    expect(plan.playIds).toEqual(['a']);
+    expect(plan.toSave.map((p) => p.id)).toEqual(['a']);
+  });
+
+  it('un système identique déjà présent est réutilisé, sans écriture', () => {
+    const horns = system('a', 'Horns');
+    const plan = planImport([horns, system('b', 'Flex')], new Map([['a', horns]]), fresh());
+    expect(plan.playIds).toEqual(['a', 'b']);
+    expect(plan.toSave.map((p) => p.id)).toEqual(['b']);
+  });
+
+  it('un même id avec un contenu différent reçoit un nouvel id, l’existant reste intact', () => {
+    const mine = system('a', 'Horns', 0.5);
+    const theirs = { ...system('a', 'Horns', 0.3) };
+    const plan = planImport([theirs], new Map([['a', mine]]), fresh());
+    expect(plan.playIds).toEqual(['n1']);
+    expect(plan.toSave).toHaveLength(1);
+    expect(plan.toSave[0]).toMatchObject({ id: 'n1', title: 'Horns' });
+  });
+
+  it('un nouvel id déjà pris est écarté', () => {
+    const mine = system('a', 'Horns', 0.5);
+    const taken = system('n1', 'Autre');
+    const plan = planImport(
+      [system('a', 'Horns', 0.3)],
+      new Map([
+        ['a', mine],
+        ['n1', taken],
+      ]),
+      fresh(),
+    );
+    expect(plan.playIds).toEqual(['n2']);
+  });
+});
+
+describe('Import d’un fichier : système ou playbook (règles 36, 42 et 44)', () => {
+  it('reconnaît un playbook et un système', () => {
+    const plays = [system('a', 'Horns')];
+    const pb = parseImportFile(playbookBundleToJSON('U15', plays));
+    expect(pb).toEqual({ ok: true, kind: 'playbook', bundle: { title: 'U15', plays } });
+    expect(parseImportFile(toJSON(plays[0]!))).toEqual({
+      ok: true,
+      kind: 'play',
+      play: plays[0],
+    });
+  });
+
+  it('signale un fichier illisible, d’une version inconnue ou invalide', () => {
+    expect(parseImportFile('{pas du json')).toEqual({ ok: false, error: 'INVALID_JSON' });
+    expect(parseImportFile('{"schemaVersion":9}')).toEqual({ ok: false, error: 'UNKNOWN_VERSION' });
+    expect(parseImportFile('[1,2]')).toEqual({ ok: false, error: 'INVALID_PLAY' });
+    expect(parseImportFile('{"format":"basket-board-playbook","schemaVersion":1}')).toEqual({
+      ok: false,
+      error: 'INVALID_PLAYBOOK',
+    });
+  });
+});

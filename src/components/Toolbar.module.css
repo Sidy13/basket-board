@@ -98,6 +98,24 @@
   background: rgb(255 255 255 / 0.1);
 }
 
+/* Tutoriel : un « ? » discret, tout à droite de la ligne du haut. */
+.help {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(255 255 255 / 0.7);
+}
+.help:hover {
+  background: rgb(255 255 255 / 0.1);
+  color: var(--chrome-text);
+}
+
 /* --- Ligne du bas : outils de dessin ------------------------------------------------ */
 /* Choix exclusif : une réglette sombre, l'outil actif est une pastille claire. */
 .tools {

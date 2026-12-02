@@ -7,6 +7,7 @@ import { isDirty, useLibraryStore } from '../store/libraryStore';
 import { saveCurrent } from '../store/libraryCommands';
 import { usePlayStore } from '../store/playStore';
 import { useUiStore, type Tool } from '../store/uiStore';
+import { startTutorial } from '../store/tutorialCommands';
 import { t } from '../i18n';
 import { AppStatus } from './AppStatus';
 import { Icon } from './Icon';
@@ -54,13 +55,19 @@ export function Toolbar() {
           {t('app.title')}
         </h1>
         <AppStatus />
-        <button type="button" className={`tap ${styles.secondary}`} onClick={openLibrary}>
+        <button
+          type="button"
+          className={`tap ${styles.secondary}`}
+          data-tour="library"
+          onClick={openLibrary}
+        >
           <Icon name="library" />
           {t('library.title')}
         </button>
         <button
           type="button"
           className={`tap ${styles.primary}`}
+          data-tour="save"
           disabled={locked}
           title={`${t('library.save')} (Ctrl+S)`}
           onClick={() => void saveCurrent()}
@@ -82,10 +89,25 @@ export function Toolbar() {
             />
           )}
         </div>
+        <button
+          type="button"
+          className={`tap ${styles.help}`}
+          data-tour="help"
+          aria-label={t('tour.help')}
+          title={t('tour.helpHint')}
+          onClick={startTutorial}
+        >
+          <Icon name="help" size={16} />
+        </button>
       </div>
 
       <div className={styles.toolRow}>
-        <div className={styles.tools} role="radiogroup" aria-label={t('toolbar.tools')}>
+        <div
+          className={styles.tools}
+          role="radiogroup"
+          aria-label={t('toolbar.tools')}
+          data-tour="tools"
+        >
           {TOOLS.map((id) => (
             <button
               key={id}
@@ -107,6 +129,7 @@ export function Toolbar() {
           type="button"
           className={`tap ${styles.toggle}`}
           aria-pressed={stepMode === 'same'}
+          data-tour="same-step"
           disabled={locked || isolated}
           title={t(isolated ? 'stepMode.isolatedHint' : 'stepMode.sameHint')}
           onClick={() => setStepMode(stepMode === 'same' ? 'next' : 'same')}

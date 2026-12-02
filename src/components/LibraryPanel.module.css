@@ -348,3 +348,29 @@
 .link:disabled {
   opacity: 0.4;
 }
+
+/* Aide dépliable (à quoi servent les fichiers JSON) : discrète tant qu'on ne l'ouvre pas. */
+.help {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--backdrop);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.help summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--text);
+}
+.help p {
+  margin: 8px 0 0;
+}
+.help ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.help li + li {
+  margin-top: 3px;
+}

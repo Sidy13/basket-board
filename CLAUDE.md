@@ -48,6 +48,9 @@ Le coach (ou son staff) doit pouvoir, en quelques gestes :
 | Lien de partage | Adresse de l'application qui contient tout un système (compressé dans le fragment `#play=...`). L'ouvrir charge ce système comme brouillon non enregistré, sans compte ni serveur. |
 | Notes | Explication écrite d'un système (champ `notes` du `Play`, texte libre, lecture seule dans l'interface). Affichée au-dessus de la liste des étapes et sur la page du PDF. |
 | Playbook prêt à l'emploi (preset) | Playbook écrit d'avance, livré avec l'application et installé à la demande depuis l'onglet Playbooks (ex : « Pivot sans balle »). Une fois installé, ce sont des systèmes et un playbook ordinaires. |
+| Tutoriel | Visite guidée de l'écran, ouverte au premier lancement (et par le bouton « ? » de l'en-tête). Assombrit légèrement la page sauf l'élément expliqué, avec une bulle. Affiche « Exemple Tuto » à la place de l'ardoise du coach, qui revient à la fermeture. |
+| Exemple Tuto | Petit système (dribble, écran, passe, deux actions simultanées) construit en code, affiché pendant le tutoriel seulement. Jamais écrit dans la bibliothèque ni dans le brouillon. |
+| Fichier playbook | Fichier JSON (`format: "basket-board-playbook"`) qui contient le titre d'un playbook et tous ses systèmes, dans l'ordre. Se réimporte sur n'importe quel appareil. |
 | Brouillon | Ardoise en cours d'édition. Elle est sauvegardée automatiquement pour ne rien perdre, mais n'entre dans la bibliothèque que par un enregistrement explicite. |
 
 ### Correspondance postes et numéros
@@ -107,6 +110,7 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 - Synchronisation de la bibliothèque entre appareils (le lien de partage de M7 couvre l'envoi d'un système).
 - Export PDF multi-pages (**livré en M6** par l'impression du navigateur, décision 21).
 - Partage par lien (**livré en M7**, sans compte ni serveur : décision 23).
+- Tutoriel de premier lancement (décision 28) et fichiers JSON de playbooks, export et import (décision 29, règles 42 à 44) : **livrés**.
 - Comptes utilisateurs.
 - Annotations texte libres.
 - Terrain NBA en plus de FIBA.
@@ -178,6 +182,12 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 39. Un preset ne s'installe qu'à la demande (bouton de l'onglet Playbooks), jamais au démarrage. Si son playbook (`preset-<slug>`) existe déjà, l'installation ne change rien. Le supprimer permet de le réinstaller ; ses systèmes, eux, restent.
 40. `notes` est optionnel, de type texte. Il n'entre pas dans `contentKey` (règle 29), voyage dans le JSON, le lien de partage et la duplication, et disparaît avec « Effacer tout ». Un `notes` qui n'est pas du texte rend l'import invalide (règle 36).
 
+### Règles du fichier playbook
+
+42. Un **fichier playbook** est un JSON `{ "format": "basket-board-playbook", "schemaVersion": 1, "title", "plays": [...] }` : le titre et **tous** les systèmes du playbook, dans l'ordre des pages, chacun sous sa forme canonique (`toJSON`). Il passe par les mêmes validations que l'import JSON (`fromObject`, règle 36) et se lit **tout ou rien** : un seul système invalide, un titre vide, deux systèmes de même `id` ou une version inconnue refusent tout le fichier, sans rien écrire.
+43. **Importer ne remplace jamais un système existant** (règle 27) : un système de même `id` et même contenu (`contentKey`) est réutilisé sans écriture ; un `id` déjà pris par un contenu différent est ajouté sous un nouvel `id` ; un `id` libre est conservé. Le playbook importé reçoit toujours un nouvel `id` et garde l'ordre du fichier. Réimporter deux fois le même fichier ne duplique donc aucun système (il crée un second playbook).
+44. **Plusieurs fichiers de systèmes** choisis ensemble dans l'onglet Playbooks forment un nouveau playbook, dans l'ordre de sélection ; le titre est demandé (obligatoire, règle 32), l'annuler n'écrit rien. Un fichier playbook donné à « Importer JSON » de l'onglet Systèmes est refusé avec un message qui renvoie à l'onglet Playbooks.
+
 ### Règle de l'orientation d'un écran
 
 41. La barre d'un écran est **perpendiculaire à la fin de la courbe** par défaut. Le coach peut la tourner : `barAngle`, en degrés entiers dans **(-90, 90]** (une barre tournée de 180° est la même), positif dans le sens des aiguilles d'une montre, **relatif à cette perpendiculaire** (il reste juste en changeant de terrain ou en raccrochant la courbe). Il ne change ni les positions, ni la lecture, ni la cible. Absent = 0 : revenir à 0 retire le champ. C'est une modification de l'ardoise (`contentKey`, annulable).
@@ -237,7 +247,7 @@ basket-board/
 │   │   ├── screenAngle.ts     # Orientation de la barre d'un écran (règle 41)
 │   │   ├── court.ts           # Dimensions FIBA en mètres (longueurs réelles)
 │   │   ├── arcLength.ts       # Longueurs cumulées et interpolation le long d'une courbe
-│   │   ├── playbook.ts        # Playbook : création, ajout, retrait, ordre, nettoyage, sérialisation (règles 32 à 35)
+│   │   ├── playbook.ts        # Playbook : création, ajout, retrait, ordre, nettoyage, sérialisation (règles 32 à 35), fichier playbook et plan d'import (règles 42 et 43)
 │   │   ├── timeline.ts        # buildTimeline(play), sample(timeline, play, t), cursorAt, pur
 │   │   └── serialization.ts   # JSON <-> Play : version, migrations, forme canonique, contentKey
 │   ├── store/
@@ -251,6 +261,8 @@ basket-board/
 │   │   ├── printStore.ts      # Document à imprimer en cours
 │   │   ├── exportStore.ts     # Progression et annulation de l'export vidéo
 │   │   ├── presetCommands.ts  # Installer un playbook prêt à l'emploi (règles 38 et 39)
+│   │   ├── tutorialStore.ts   # Tutoriel : actif, étape, ardoise et panneaux mis de côté
+│   │   ├── tutorialCommands.ts # Lancer (premier lancement, bouton « ? »), étapes, fermer
 │   │   ├── shareCommands.ts   # Partager l'ardoise courante (copier / envoyer), ouvrir un lien reçu
 │   │   ├── commands.ts        # Enchaînements d'interface (confirmations, messages d'erreur)
 │   │   ├── strokeStore.ts     # Tracé en cours (aperçu isolé, redessiné à chaque pointermove)
@@ -263,6 +275,7 @@ basket-board/
 │   │   ├── stroke.ts          # Simplification et lissage des tracés
 │   │   ├── markers.ts         # Flèches, zigzag dribble, pointillé, barre d'écran
 │   │   ├── actionShapes.ts    # Géométrie d'affichage de chaque type d'action (trait, pointe, barre, pastille)
+│   │   ├── bubble.ts          # Placement d'une bulle d'aide à côté d'un élément (tutoriel)
 │   │   ├── picking.ts         # Joueur le plus proche d'un point (cible d'un écran)
 │   │   ├── tokenText.ts       # Affichage des joueurs : TokenStyle, numéro du poste, texte du jeton
 │   │   ├── videoLegend.ts     # Légende des tracés en bas de la vidéo (types présents seulement)
@@ -295,6 +308,7 @@ basket-board/
 │   │   ├── StepViewBar.tsx    # En édition : « Afficher » toutes les courbes, une étape, la suivante, aucune
 │   │   ├── LibraryPanel.tsx   # Tiroir Bibliothèque, onglets Systèmes / Playbooks
 │   │   ├── SystemsTab.tsx     # Systèmes : rechercher, ouvrir, revoir, dupliquer, renommer, supprimer, imports / exports
+│   │   ├── Tutorial.tsx       # Tutoriel : voile léger, cadre sur l'élément, bulle
 │   │   ├── PlaybooksTab.tsx   # Playbooks : liste, création, détail (ordre, retrait, ajout), export PDF
 │   │   ├── PlayThumbnail.tsx  # Miniature SVG calculée à partir du Play (rien n'est stocké en image)
 │   │   ├── StaticBoard.tsx    # Ardoise figée d'une étape (mêmes composants que le plateau, sans interaction) pour l'impression
@@ -308,6 +322,8 @@ basket-board/
 │   │   ├── draft.ts           # Brouillon courant et préférences d'affichage
 │   │   ├── playbooks.ts       # Playbooks enregistrés (basket-board:playbook:<id>)
 │   │   ├── video.ts           # Enregistrement vidéo : canvas + MediaRecorder (MP4 ou WebM)
+│   │   ├── importFile.ts      # Fichier JSON importé : système ou playbook
+│   │   ├── tutorial.ts        # « Tutoriel vu » et premier lancement
 │   │   ├── share.ts           # Lien de partage : Play <-> fragment #play=z.<base64url(deflate-raw)>
 │   │   └── exporters.ts       # PNG, JSON, téléchargement
 │   ├── pwa/
@@ -315,6 +331,8 @@ basket-board/
 │   │   ├── register.ts        # Service worker (production), installation, stockage durable
 │   │   └── sw-template.js     # Service worker, complété au build (version, liste des fichiers)
 │   ├── content/
+│   │   ├── tutorial.ts        # Étapes du tutoriel
+│   │   ├── tutorialExample.ts # « Exemple Tuto », système affiché pendant le tutoriel
 │   │   └── presets/           # Playbooks prêts à l'emploi (décisions 25 et 26)
 │   │       ├── builder.ts     # Description en mètres -> Play, via addPlayer / addAction (mêmes règles que le dessin à la main)
 │   │       ├── spots.ts       # Emplacements de référence (aile, coin, coude, bloc...) et défense « côté panier » (guarded)
@@ -1089,6 +1107,40 @@ sequenceDiagram
     end
 ```
 
+### 8.13 Diagramme de séquence : importer des playbooks (fichiers JSON)
+
+```mermaid
+sequenceDiagram
+    actor Coach
+    participant Tab as PlaybooksTab
+    participant Cmd as playbookCommands
+    participant File as importFile.ts
+    participant Plan as playbook.ts (planImport)
+    participant Lib as library.ts
+    participant PbStore as playbooks.ts
+
+    Coach->>Tab: « Importer JSON » (un ou plusieurs fichiers)
+    loop pour chaque fichier
+        Tab->>Cmd: importPlaybookFiles(files)
+        Cmd->>File: parseImportFile(texte)
+        File-->>Cmd: système, playbook (règle 42) ou erreur
+        alt fichier invalide
+            Cmd-->>Coach: message avec le nom du fichier, rien n'est écrit
+        end
+    end
+    alt des fichiers de systèmes (règle 44)
+        Cmd->>Coach: titre du nouveau playbook ?
+        Coach-->>Cmd: titre (annuler : rien n'est écrit)
+    end
+    loop pour chaque playbook à créer
+        Cmd->>Plan: planImport(systèmes, bibliothèque, newId)
+        Plan-->>Cmd: systèmes à écrire + ids dans l'ordre (règle 43)
+        Cmd->>Lib: save(chaque système à écrire)
+        Cmd->>PbStore: save(playbook, nouvel id, ordre du fichier)
+    end
+    Cmd-->>Coach: « Playbook » importé : n système(s), ouvert dans l'onglet
+```
+
 ---
 
 ## 9. Détails d'implémentation importants
@@ -1243,6 +1295,20 @@ Réglage d'affichage (`uiStore.stepView` : `'all' | 'none' | n`), absent du mod�
 - **Stockage durable** : au premier enregistrement d'un système, `navigator.storage.persist()` est demandé une fois, pour que le navigateur ne vide pas la bibliothèque quand il manque de place.
 - `base: './'` dans `vite.config.ts` : l'application et son service worker fonctionnent aussi dans un sous-dossier.
 
+### Tutoriel de premier lancement
+
+- `content/tutorial.ts` liste les étapes : un `data-tour` (élément mis en valeur : `palette`, `tools`, `same-step`, `steps`, `playback`, `save`, `library`, `help`), un panneau à ouvrir (tablette) et deux textes. La première étape n'a pas d'élément : bulle centrée « Bienvenue sur Basket Board, l'outil qui vous permet de modéliser vos systèmes ».
+- `Tutorial.tsx` pose un cadre sur l'élément ; son `box-shadow` géant assombrit **légèrement** le reste de la page (opacité 0,5), sans noircir. La bulle (`rendering/bubble.ts`, pur : bas, haut, droite, gauche, sinon centrée) reste dans l'écran et sa pointe vise l'élément. La couche capte les clics : l'ardoise derrière est figée. Clavier : flèches, Échap (passer), Tab reste dans la bulle ; les raccourcis de l'ardoise sont coupés.
+- Premier lancement = `isFirstLaunch` : le stockage ne contient rien d'autre que l'index (un coach qui avait déjà des données ne le voit pas). Pas d'ouverture automatique sur un lien de partage (`#play=`). « Passer » ou « Terminer » écrit `basket-board:tutorial` : il ne revient pas. Le bouton « ? » (en haut à droite de l'en-tête) le relance.
+- `startTutorial` met l'ardoise du coach de côté (historique, système ouvert, état « modifié », panneaux) et charge « Exemple Tuto » (`content/tutorialExample.ts`, construit avec le builder des presets) ; `closeTutorial` rétablit tout. Le brouillon automatique ne s'écrit pas pendant le tutoriel.
+- Tests e2e : `playwright.config.ts` pose `basket-board:tutorial` dans le stockage de chaque test ; `tests/e2e/tutorial.spec.ts` repart d'un appareil vierge.
+
+### Fichiers JSON et playbooks
+
+- La bibliothèque explique à quoi servent les JSON : un bloc dépliable dans l'onglet Systèmes (sauvegarde complète, copie hors de l'appareil, envoi à un autre coach, restauration ; le PDF, l'image et la vidéo ne se rouvrent pas) et un autre dans l'onglet Playbooks.
+- **Export** d'un playbook : boutons « JSON » et « PDF » sur chaque playbook et dans son détail. Le JSON (`playbookBundleToJSON`) est le fichier de la règle 42, nommé d'après le titre.
+- **Import** (onglet Playbooks, « Importer JSON », sélection multiple) : `persistence/importFile.parseImportFile` distingue système et playbook par le champ `format` ; `domain/playbook.planImport` applique la règle 43 ; `playbookCommands.importPlaybookFiles` écrit systèmes puis playbook. Un fichier invalide est signalé par son nom et rien n'est écrit.
+
 ### Interface : en-tête et bibliothèque
 
 - Trois zones : **joueurs et sélection à gauche**, terrain au centre, **étapes à droite**. Les colonnes sont **étroites** pour laisser la place au terrain (gauche 204 px, postes sur trois par ligne, panneau de sélection compact). La colonne des étapes n'a **pas de fond** : ses cartes translucides sont posées sur le fond du terrain. Quand un joueur ou une action est sélectionné, la colonne de gauche défile jusqu'à son panneau.
@@ -1337,6 +1403,9 @@ npm run format       # Prettier
 | 25 | Où écrire l'explication d'un système ? | **Tranché** : champ optionnel `notes` du `Play` (schéma inchangé, version 1, champ absent = sans notes). Pas d'éditeur au MVP : alimenté par les presets et l'import JSON |
 | 26 | Playbooks prêts à l'emploi : installés au démarrage, ou à la demande ? | **Tranché** : à la demande, ids stables, sans écraser le travail du coach (règles 38 et 39) |
 | 27 | Barre d'écran : toujours perpendiculaire, ou orientable ? | **Tranché** : orientable par le coach, perpendiculaire par défaut ; champ optionnel `barAngle` relatif à la perpendiculaire (schéma inchangé, version 1, champ absent = 0) |
+
+| 28 | Tutoriel : où s'arrête-t-il, et que montre-t-il ? | **Tranché** : au premier lancement seulement, sur un appareil vierge (ni brouillon, ni système, ni lien de partage) ; ensuite le bouton « ? ». Il montre « Exemple Tuto » (construit en code, hors bibliothèque et hors brouillon) et rétablit l'ardoise du coach, historique compris, à la fermeture |
+| 29 | Export de playbook : quels formats ? | **Tranché** : JSON (le playbook et tous ses systèmes, règle 42) et PDF (une page par étape). Pas de PNG ni de vidéo d'un playbook entier : ce serait des dizaines de fichiers séparés |
 
 Si une de ces décisions bloque un développement, **demande** au lieu de choisir silencieusement.
 

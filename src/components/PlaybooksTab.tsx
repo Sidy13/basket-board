@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { PRESET_PLAYBOOKS, presetPlaybookId } from '../content/presets';
 import type { Playbook } from '../domain/playbook';
 import { exportPlaybookPdf } from '../store/exportCommands';
@@ -6,6 +6,8 @@ import { library, useLibraryStore } from '../store/libraryStore';
 import {
   addToPlaybook,
   deletePlaybookCmd,
+  exportPlaybookJson,
+  importPlaybookFiles,
   movePlaybookItem,
   newPlaybook,
   removeFromPlaybook,
@@ -14,10 +16,43 @@ import {
 import { openSystem } from '../store/libraryCommands';
 import { installPreset } from '../store/presetCommands';
 import { t } from '../i18n';
+import { Icon } from './Icon';
 import { PlayThumbnail } from './PlayThumbnail';
 import styles from './LibraryPanel.module.css';
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+
+/** Formats d'export d'un playbook : JSON (le playbook et ses systèmes) ou PDF (à imprimer). */
+function ExportChips({ playbook }: { playbook: Playbook }) {
+  const empty = playbook.playIds.length === 0;
+  return (
+    <>
+      <span className={styles.groupLabel} aria-hidden="true">
+        {t('library.exportGroup')}
+      </span>
+      <div className={styles.chips} role="group" aria-label={t('library.exportGroup')}>
+        <button
+          type="button"
+          className={`tap ${styles.chip}`}
+          disabled={empty}
+          aria-label={t('playbook.exportPlaybookJson')}
+          onClick={() => exportPlaybookJson(playbook.id)}
+        >
+          {t('library.formatJson')}
+        </button>
+        <button
+          type="button"
+          className={`tap ${styles.chip}`}
+          disabled={empty}
+          aria-label={t('library.exportPdf')}
+          onClick={() => void exportPlaybookPdf(playbook.id)}
+        >
+          {t('library.formatPdf')}
+        </button>
+      </div>
+    </>
+  );
+}
 
 /** Détail d'un playbook : ordre des pages (règle 35), retrait, ajout de systèmes, export PDF. */
 function PlaybookEditor({ playbook }: { playbook: Playbook }) {
@@ -48,14 +83,7 @@ function PlaybookEditor({ playbook }: { playbook: Playbook }) {
         {playbook.title}
       </h3>
       <div className={styles.tools}>
-        <button
-          type="button"
-          className={`tap ${styles.tool} ${styles.primary}`}
-          disabled={playbook.playIds.length === 0}
-          onClick={() => void exportPlaybookPdf(playbook.id)}
-        >
-          {t('library.exportPdf')}
-        </button>
+        <ExportChips playbook={playbook} />
         <button
           type="button"
           className={`tap ${styles.tool}`}
@@ -157,6 +185,7 @@ export function PlaybooksTab() {
   const editingId = useLibraryStore((s) => s.editingPlaybookId);
   const editPlaybook = useLibraryStore((s) => s.editPlaybook);
   const editing = playbooks.find((p) => p.id === editingId);
+  const fileInput = useRef<HTMLInputElement>(null);
   if (editing) return <PlaybookEditor playbook={editing} />;
 
   return (
@@ -169,7 +198,35 @@ export function PlaybooksTab() {
         >
           + {t('playbook.new')}
         </button>
+        <span className={styles.actionsSpacer} />
+        <button
+          type="button"
+          className={`tap ${styles.tool} ${styles.import}`}
+          onClick={() => fileInput.current?.click()}
+        >
+          <Icon name="upload" size={14} />
+          {t('playbook.importButton')}
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          multiple
+          hidden
+          aria-label={t('playbook.importButton')}
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])];
+            e.target.value = '';
+            if (files.length > 0) void importPlaybookFiles(files);
+          }}
+        />
       </div>
+      <details className={styles.help}>
+        <summary>{t('playbook.jsonHelp.title')}</summary>
+        <p>{t('playbook.jsonHelp.export')}</p>
+        <p>{t('playbook.jsonHelp.import')}</p>
+        <p>{t('playbook.jsonHelp.safe')}</p>
+      </details>
       {playbooks.length === 0 && <p className={styles.empty}>{t('playbook.empty')}</p>}
       <ul className={styles.list}>
         {playbooks.map((pb) => (
@@ -196,14 +253,8 @@ export function PlaybooksTab() {
               >
                 {t('playbook.open')}
               </button>
-              <button
-                type="button"
-                className={`tap ${styles.action}`}
-                disabled={pb.playIds.length === 0}
-                onClick={() => void exportPlaybookPdf(pb.id)}
-              >
-                {t('library.exportPdf')}
-              </button>
+              <ExportChips playbook={pb} />
+              <span className={styles.actionsSpacer} />
               <button
                 type="button"
                 className={`tap ${styles.link} ${styles.dangerLink}`}

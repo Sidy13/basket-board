@@ -236,6 +236,9 @@ export const fr = {
   'library.unreadable': 'Ce système est illisible (fichier corrompu ou version inconnue).',
   'library.import.INVALID_JSON': 'Fichier illisible : ce n’est pas un JSON valide.',
   'library.import.UNKNOWN_VERSION': 'Ce fichier vient d’une version plus récente de l’application.',
+  'library.import.INVALID_PLAYBOOK': 'Ce fichier ne contient pas un playbook valide.',
+  'library.import.IS_PLAYBOOK':
+    'Ce fichier est un playbook : importe-le depuis l’onglet Playbooks.',
   'library.import.INVALID_PLAY': 'Ce fichier ne contient pas une ardoise valide.',
   'library.imported': '« {title} » importé (pas encore enregistré dans la bibliothèque).',
   'library.pngError': 'Export PNG impossible.',
@@ -288,6 +291,72 @@ export const fr = {
     'Dans Safari, touche le bouton Partager (carré avec une flèche), puis « Sur l’écran d’accueil ». L’ardoise s’ouvrira alors comme une application, même sans réseau.',
   'pwa.iosOk': 'Compris',
   'pwa.updated': 'Nouvelle version installée : elle sera utilisée au prochain lancement.',
+  'tour.help': 'Tutoriel',
+  'tour.helpHint': 'Revoir le tutoriel',
+
+  'tour.skip': 'Passer',
+  'tour.prev': 'Précédent',
+  'tour.next': 'Suivant',
+  'tour.start': 'Commencer',
+  'tour.finish': 'Terminer',
+  'tour.welcome.title': 'Bienvenue !',
+  'tour.welcome.text':
+    'Bienvenue sur Basket Board, l’outil qui vous permet de modéliser vos systèmes. Ce petit tour guidé dure moins d’une minute.',
+  'tour.palette.title': '1. Placez vos joueurs',
+  'tour.palette.text':
+    'Glissez un poste sur le terrain, ou touchez un poste puis le terrain. Placez votre équipe, puis l’équipe adverse.',
+  'tour.tools.title': '2. Dessinez les actions',
+  'tour.tools.text':
+    'Choisissez un outil, puis tracez à main levée depuis un joueur : un déplacement, une passe ou un écran. Si le porteur de balle se déplace, c’est un dribble.',
+  'tour.sameStep.title': '3. Numérotez l’ordre',
+  'tour.sameStep.text':
+    'Chaque tracé reçoit un numéro d’étape : l’ordre d’exécution. Activez « Même étape » pour que plusieurs actions se jouent en même temps.',
+  'tour.steps.title': 'Vos étapes',
+  'tour.steps.text':
+    'Retrouvez ici les étapes du système. Touchez une étape pour n’afficher qu’elle, ou une action pour la modifier.',
+  'tour.playback.title': '4. Lisez le schéma',
+  'tour.playback.text':
+    'Lancez la lecture : les joueurs et la balle se déplacent en suivant vos tracés, étape par étape.',
+  'tour.save.title': '5. Enregistrez',
+  'tour.save.text': 'Cliquer ici pour enregistrer vos systèmes.',
+  'tour.library.title': 'Votre bibliothèque',
+  'tour.library.text':
+    'Retrouvez ici vos systèmes enregistrés et vos playbooks, pour les rouvrir, les revoir, les partager ou les exporter (PDF, vidéo, image, JSON).',
+  'tour.help.title': 'Besoin d’un rappel ?',
+  'tour.help.text': 'Ce bouton relance le tutoriel à tout moment. Bon travail !',
+  'playbook.importButton': 'Importer JSON',
+  'playbook.importTitle': 'Titre du playbook importé',
+  'playbook.importDefault': 'Playbook importé',
+  'playbook.imported': '« {title} » importé : {count} système(s) dans la bibliothèque.',
+  'playbook.importedMany': '{count} playbooks importés.',
+  'playbook.import.INVALID_JSON': '« {name} » : fichier illisible, ce n’est pas un JSON valide.',
+  'playbook.import.UNKNOWN_VERSION':
+    '« {name} » vient d’une version plus récente de l’application.',
+  'playbook.import.INVALID_PLAY': '« {name} » ne contient pas un système valide.',
+  'playbook.import.INVALID_PLAYBOOK': '« {name} » ne contient pas un playbook valide.',
+  'playbook.import.DUPLICATE': '« {name} » est un système déjà choisi : un seul exemplaire suffit.',
+  'playbook.exportEmpty': 'Rien à exporter : le playbook est vide.',
+  'playbook.exportSkipped': '{count} système(s) illisible(s) ignoré(s) dans le fichier.',
+  'playbook.exportPlaybookJson': 'Exporter le playbook en JSON',
+  'playbook.exportPlaybookPdf': 'Exporter le playbook en PDF',
+  'library.jsonHelp.title': 'À quoi servent les fichiers JSON ?',
+  'library.jsonHelp.intro':
+    'Un fichier JSON est la sauvegarde complète d’un système : joueurs, tracés, étapes, balle et explications. Il sert à :',
+  'library.jsonHelp.keep':
+    'garder une copie hors de l’appareil (le navigateur peut vider son stockage) ;',
+  'library.jsonHelp.send':
+    'envoyer un système à un autre coach, ou le passer d’une tablette à un ordinateur ;',
+  'library.jsonHelp.restore':
+    'le retrouver à l’identique, prêt à modifier, avec « Importer JSON ».',
+  'library.jsonHelp.note':
+    'Le PDF, l’image et la vidéo servent à lire ou à imprimer : ils ne se rouvrent pas pour modifier un système.',
+  'playbook.jsonHelp.title': 'Exporter et importer des playbooks',
+  'playbook.jsonHelp.export':
+    'Le JSON d’un playbook contient son titre et tous ses systèmes, dans l’ordre. Le PDF sert à l’imprimer, une page par étape.',
+  'playbook.jsonHelp.import':
+    '« Importer JSON » accepte un fichier de playbook, ou plusieurs fichiers de systèmes à la fois : ils forment ensemble un nouveau playbook.',
+  'playbook.jsonHelp.safe':
+    'Rien n’est jamais écrasé : un système déjà présent est réutilisé, et un système différent qui porte le même identifiant est ajouté à côté.',
 } as const;
 
 export type MessageKey = keyof typeof fr;

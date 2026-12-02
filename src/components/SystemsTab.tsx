@@ -103,6 +103,16 @@ export function SystemsTab() {
           }}
         />
       </div>
+      <details className={styles.help}>
+        <summary>{t('library.jsonHelp.title')}</summary>
+        <p>{t('library.jsonHelp.intro')}</p>
+        <ul>
+          <li>{t('library.jsonHelp.keep')}</li>
+          <li>{t('library.jsonHelp.send')}</li>
+          <li>{t('library.jsonHelp.restore')}</li>
+        </ul>
+        <p>{t('library.jsonHelp.note')}</p>
+      </details>
       <input
         className={styles.search}
         type="search"

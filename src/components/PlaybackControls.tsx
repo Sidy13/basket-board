@@ -41,6 +41,7 @@ export function PlaybackControls() {
       className={`${styles.bar} ${active ? styles.active : ''}`}
       role="toolbar"
       aria-label={t('playback.controls')}
+      data-tour="playback"
     >
       {active && (
         <>

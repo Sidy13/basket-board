@@ -4,6 +4,7 @@ import { deleteSelection, undoRedo } from '../store/commands';
 import { useDialogStore } from '../store/dialogStore';
 import { saveCurrent } from '../store/libraryCommands';
 import { useLibraryStore } from '../store/libraryStore';
+import { useTutorialStore } from '../store/tutorialStore';
 import { useUiStore } from '../store/uiStore';
 import { Board } from './Board';
 import { Dialog } from './Dialog';
@@ -17,6 +18,7 @@ import { SelectionPanel } from './SelectionPanel';
 import { StepPanel } from './StepPanel';
 import { Toast } from './Toast';
 import { Toolbar } from './Toolbar';
+import { Tutorial } from './Tutorial';
 import { COMPACT_LAYOUT, useMediaQuery } from './useMediaQuery';
 import styles from './App.module.css';
 
@@ -24,6 +26,8 @@ function useKeyboardShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      // Le tutoriel gère son propre clavier (Échap, flèches) et fige l'ardoise.
+      if (useTutorialStore.getState().active) return;
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
       // Une boîte de dialogue ou la bibliothèque ouverte gère son propre clavier.
@@ -100,6 +104,7 @@ export function App() {
         <aside
           ref={stepsRef}
           id="panel-steps"
+          data-tour="steps"
           className={`${styles.steps} ${playing ? styles.locked : ''}`}
           hidden={tabs && !panels.steps}
         >
@@ -110,6 +115,7 @@ export function App() {
       <Dialog />
       <ExportProgress />
       <Toast />
+      <Tutorial />
       <PrintView />
     </div>
   );

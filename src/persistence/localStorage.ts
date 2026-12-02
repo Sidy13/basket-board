@@ -5,6 +5,7 @@ export const PREFIX = 'basket-board:';
 export const INDEX_KEY = `${PREFIX}index`;
 export const DRAFT_KEY = `${PREFIX}draft`;
 export const PREFS_KEY = `${PREFIX}prefs`;
+export const TUTORIAL_KEY = `${PREFIX}tutorial`;
 export const PLAY_PREFIX = `${PREFIX}play:`;
 export const playKey = (id: string) => `${PLAY_PREFIX}${id}`;
 
