@@ -49,12 +49,24 @@ export interface VideoScene {
   tokenStyle: TokenStyle;
   /** Vidéo avec ou sans les courbes (et, avec elles, la légende en bas). */
   showCurves: boolean;
+  /** Avec les notes d'étape, dans un panneau à droite du terrain (règle 46). */
+  showNotes: boolean;
   legend: { type: ActionType; label: string }[];
   colors: FrameColors;
   /** Pixels par mètre. */
   scale: number;
   /** Texte en haut à droite, ex : "Étape {step} / {total}". */
   stepLabel: (step: number, total: number) => string;
+  /** Titre du panneau de notes, ex : "Étape {step}". */
+  noteLabel: (step: number) => string;
+  /** Mise en page des notes, calculée à la demande (le canvas est nécessaire pour mesurer). */
+  noteLayouts: Map<number, NoteLayout>;
+}
+
+export interface NoteLayout {
+  /** Corps du texte, en mètres. */
+  size: number;
+  lines: string[];
 }
 
 export const VIDEO_PX_PER_METER = 48;
@@ -63,17 +75,30 @@ export const VIDEO_PX_PER_METER = 48;
 export const hasLegend = (play: Play, showCurves: boolean): boolean =>
   showCurves && play.actions.length > 0;
 
+/** Largeur du panneau de notes à droite du terrain, en mètres. */
+export const NOTE_PANEL_WIDTH = 6;
+
+/** Les notes n'ont de sens que si le système en a. */
+export const hasNotes = (play: Play, showNotes: boolean): boolean =>
+  showNotes && (play.stepNotes?.length ?? 0) > 0;
+
+export interface VideoOptions {
+  showCurves: boolean;
+  showNotes: boolean;
+}
+
 /** Taille du canvas (paire, exigée par les encodeurs vidéo). */
 export function canvasSize(
   play: Play,
-  showCurves: boolean,
+  options: VideoOptions,
   scale = VIDEO_PX_PER_METER,
 ): { width: number; height: number } {
   const { w, h } = COURT_SIZE[play.court.type];
-  const legend = hasLegend(play, showCurves) ? LEGEND_HEIGHT : 0;
+  const legend = hasLegend(play, options.showCurves) ? LEGEND_HEIGHT : 0;
+  const notes = hasNotes(play, options.showNotes) ? NOTE_PANEL_WIDTH : 0;
   const even = (n: number) => Math.ceil(n / 2) * 2;
   return {
-    width: even((w + 2 * COURT_MARGIN) * scale),
+    width: even((w + 2 * COURT_MARGIN + notes) * scale),
     height: even((h + 2 * COURT_MARGIN + legend) * scale),
   };
 }
@@ -81,7 +106,10 @@ export function canvasSize(
 export function createScene(
   play: Play,
   timeline: Timeline,
-  options: Pick<VideoScene, 'tokenStyle' | 'showCurves' | 'colors' | 'stepLabel'> & {
+  options: Pick<
+    VideoScene,
+    'tokenStyle' | 'showCurves' | 'showNotes' | 'colors' | 'stepLabel' | 'noteLabel'
+  > & {
     /** Libellé d'un type d'action dans la légende. */
     legendLabel: (type: ActionType) => string;
     scale?: number;
@@ -95,7 +123,7 @@ export function createScene(
   const legend = hasLegend(play, rest.showCurves)
     ? legendTypes(play).map((type) => ({ type, label: legendLabel(type) }))
     : [];
-  return { play, timeline, shapes, legend, scale, ...rest };
+  return { play, timeline, shapes, legend, scale, noteLayouts: new Map(), ...rest };
 }
 
 const HALF_PATHS = halfCourtPaths().map((d) => new Path2D(d));
@@ -347,6 +375,84 @@ function drawLegend(ctx: CanvasRenderingContext2D, scene: VideoScene): void {
   });
 }
 
+const NOTE_PAD = 0.45;
+const NOTE_MAX_SIZE = 0.5;
+const NOTE_MIN_SIZE = 0.26;
+
+/** Coupe le texte en lignes qui tiennent dans `maxPx` (les retours à la ligne du coach sont gardés). */
+function wrap(ctx: CanvasRenderingContext2D, str: string, maxPx: number): string[] {
+  const lines: string[] = [];
+  for (const paragraph of str.split('\n')) {
+    let line = '';
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && ctx.measureText(next).width > maxPx) {
+        lines.push(line);
+        line = word;
+      } else line = next;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+/** Plus grand corps de texte (jusqu'à NOTE_MAX_SIZE) pour lequel la note tient dans le panneau. */
+function layoutNote(ctx: CanvasRenderingContext2D, scene: VideoScene, note: string): NoteLayout {
+  const { h } = COURT_SIZE[scene.play.court.type];
+  const room = h - 2 * NOTE_PAD - 0.8; // moins l'en-tête « Étape n »
+  const maxPx = (NOTE_PANEL_WIDTH - 2 * NOTE_PAD) * scene.scale;
+  let layout: NoteLayout = { size: NOTE_MIN_SIZE, lines: [] };
+  for (let size = NOTE_MAX_SIZE; size >= NOTE_MIN_SIZE - 1e-6; size -= 0.02) {
+    ctx.font = fontOf(size * scene.scale);
+    layout = { size, lines: wrap(ctx, note, maxPx) };
+    if (layout.lines.length * size * 1.3 <= room) break;
+  }
+  return layout;
+}
+
+/** Panneau de la note de l'étape en cours, à droite du terrain (règle 46). */
+function drawNote(ctx: CanvasRenderingContext2D, scene: VideoScene, step: number): void {
+  const note = scene.play.stepNotes?.find((n) => n.step === step)?.text;
+  if (!note) return;
+  const { colors } = scene;
+  const { w, h } = COURT_SIZE[scene.play.court.type];
+  const x = w + COURT_MARGIN;
+  let layout = scene.noteLayouts.get(step);
+  if (!layout) {
+    layout = layoutNote(ctx, scene, note);
+    scene.noteLayouts.set(step, layout);
+  }
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = colors.line;
+  ctx.lineWidth = 0.06;
+  ctx.beginPath();
+  ctx.roundRect(x, 0, NOTE_PANEL_WIDTH, h, 0.3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  text(
+    ctx,
+    scene,
+    scene.noteLabel(step).toUpperCase(),
+    { x: x + NOTE_PAD, y: NOTE_PAD + 0.2 },
+    0.36,
+    colors.ball,
+    'left',
+  );
+  layout.lines.forEach((line, i) => {
+    text(
+      ctx,
+      scene,
+      line,
+      { x: x + NOTE_PAD, y: NOTE_PAD + 0.8 + (i + 0.5) * layout.size * 1.3 },
+      layout.size,
+      colors.text,
+      'left',
+    );
+  });
+}
+
 /** Dessine l'ardoise à l'instant t de la lecture (mêmes règles que le plateau, CLAUDE.md 9). */
 export function drawFrame(ctx: CanvasRenderingContext2D, scene: VideoScene, t: number): void {
   const { width, height } = ctx.canvas;
@@ -365,6 +471,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, scene: VideoScene, t: n
   drawTokens(ctx, scene, frame.players);
   drawBall(ctx, scene, frame.ball, frame.ballOffset);
   drawLegend(ctx, scene);
+  if (hasNotes(scene.play, scene.showNotes) && cursor) drawNote(ctx, scene, cursor.step);
 
   const total = scene.timeline.stepBounds.length;
   const { w } = COURT_SIZE[scene.play.court.type];

@@ -30,9 +30,22 @@
   background: var(--surface);
   border-right: 1px solid var(--border);
 }
+/* Colonne de droite : la note de l'étape en lecture (hors du panneau, qui est estompé pendant la
+   lecture), puis les étapes. */
+.stepsCol {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 218px;
+  min-height: 0;
+}
+.stepsCol[hidden] {
+  display: none;
+}
 /* Les étapes restent sur le fond du terrain : seules leurs cartes translucides se voient. */
 .steps {
-  width: 218px;
+  flex: 1 1 auto;
+  width: 100%;
   padding: 12px 10px;
   background: transparent;
 }

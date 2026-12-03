@@ -181,7 +181,8 @@ export const fr = {
   'legend.defense': '{position} (déf.)',
   'video.optionsTitle': 'Exporter la vidéo',
   'video.optionsMessage':
-    'Avec les courbes, la légende des tracés est ajoutée en bas de la vidéo. Sans les courbes, on ne voit que les joueurs et la balle.',
+    'Avec les courbes, la légende des tracés est ajoutée en bas de la vidéo. Sans les courbes, on ne voit que les joueurs et la balle. Les notes, si le système en a, se placent à droite du terrain.',
+  'video.withNotes': 'Ajouter les notes des étapes (à droite du terrain)',
   'video.withCurves': 'Avec les courbes',
   'video.withoutCurves': 'Sans les courbes',
   'video.recording': 'Enregistrement de la vidéo… {percent} %',

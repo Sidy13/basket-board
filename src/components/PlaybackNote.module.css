@@ -1,19 +1,14 @@
-/* Sous-titre posé sur le bas du terrain : il ne capte ni clic ni toucher. */
+/* En haut de la colonne des étapes, hors du panneau (qui est estompé pendant la lecture). */
 .note {
-  position: absolute;
-  bottom: 18px;
-  left: 50%;
   display: flex;
+  flex: none;
   flex-direction: column;
-  gap: 3px;
-  width: max-content;
-  max-width: min(560px, calc(100% - 40px));
-  padding: 9px 14px;
+  gap: 4px;
+  margin: 12px 10px 0;
+  padding: 10px 12px;
   border-radius: 10px;
-  background: rgb(15 23 42 / 0.88);
-  color: #fff;
-  transform: translateX(-50%);
-  pointer-events: none;
+  background: var(--chrome);
+  color: var(--chrome-text);
 }
 .step {
   font: 700 0.68rem/1 var(--font);
@@ -23,18 +18,8 @@
 }
 .text {
   margin: 0;
-  font-size: 0.92rem;
-  line-height: 1.35;
+  font-size: 0.9rem;
+  line-height: 1.4;
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-
-/* Pendant le tutoriel : à droite de la bulle (350 px) plutôt qu'au centre. */
-.beside {
-  right: 16px;
-  left: auto;
-  width: auto;
-  min-width: 180px;
-  max-width: calc(100% - 390px);
-  transform: none;
 }

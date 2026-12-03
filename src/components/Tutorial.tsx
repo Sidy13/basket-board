@@ -18,18 +18,28 @@ interface Layout {
   placement: BubblePlacement;
 }
 
-function measure(target: string | undefined, scroll = true): Box | null {
-  const el = target ? document.querySelector<HTMLElement>(`[data-tour="${target}"]`) : null;
+function rectOf(name: string | undefined, scroll: boolean): Box | null {
+  const el = name ? document.querySelector<HTMLElement>(`[data-tour="${name}"]`) : null;
   if (!el) return null;
   if (scroll) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   const r = el.getBoundingClientRect();
-  if (r.width === 0 || r.height === 0) return null;
-  return {
-    x: r.x - SPOT_PADDING,
-    y: r.y - SPOT_PADDING,
-    width: r.width + 2 * SPOT_PADDING,
-    height: r.height + 2 * SPOT_PADDING,
-  };
+  return r.width === 0 || r.height === 0
+    ? null
+    : { x: r.x, y: r.y, width: r.width, height: r.height };
+}
+
+/** Rectangle de l'élément (ou de la réunion de plusieurs), agrandi de la marge claire. */
+function measure(targets: (string | undefined)[], scroll = true, pad = SPOT_PADDING): Box | null {
+  const boxes = targets.flatMap((name) => {
+    const b = rectOf(name, scroll);
+    return b ? [b] : [];
+  });
+  if (boxes.length === 0) return null;
+  const x = Math.min(...boxes.map((b) => b.x));
+  const y = Math.min(...boxes.map((b) => b.y));
+  const right = Math.max(...boxes.map((b) => b.x + b.width));
+  const bottom = Math.max(...boxes.map((b) => b.y + b.height));
+  return { x: x - pad, y: y - pad, width: right - x + 2 * pad, height: bottom - y + 2 * pad };
 }
 
 function TutorialRun() {
@@ -64,7 +74,7 @@ function TutorialRun() {
   useEffect(() => {
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => setTick((n) => n + 1));
-    for (const name of [step.target, step.interactive]) {
+    for (const name of [step.target, step.also, step.interactive]) {
       const el = name ? document.querySelector(`[data-tour="${name}"]`) : null;
       if (el) observer.observe(el);
     }
@@ -72,8 +82,8 @@ function TutorialRun() {
   }, [step]);
 
   useLayoutEffect(() => {
-    const box = measure(step.target);
-    const hole = box && step.interactive ? measure(step.interactive, false) : null;
+    const box = measure([step.target, step.also]);
+    const hole = box && step.interactive ? measure([step.interactive], false) : null;
     const bubble = bubbleRef.current;
     const size = bubble
       ? { width: bubble.offsetWidth, height: bubble.offsetHeight }

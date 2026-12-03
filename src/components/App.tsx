@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { usePlaybackStore } from '../playback/playbackStore';
 import { deleteSelection, undoRedo } from '../store/commands';
 import { useDialogStore } from '../store/dialogStore';
+import { usePlayStore } from '../store/playStore';
 import { saveCurrent } from '../store/libraryCommands';
 import { useLibraryStore } from '../store/libraryStore';
 import { useTutorialStore } from '../store/tutorialStore';
@@ -80,6 +81,19 @@ export function App() {
   const stepsRef = useInert<HTMLElement>(playing);
   const tabs = useMediaQuery(COMPACT_LAYOUT);
   const panels = useUiStore((s) => s.panels);
+  // Sur tablette, la note de l'étape se lit dans la colonne des étapes : elle s'ouvre le temps de la lecture.
+  const hasStepNotes = usePlayStore((s) => (s.play.stepNotes?.length ?? 0) > 0);
+  const openedByPlayback = useRef(false);
+  useEffect(() => {
+    const ui = useUiStore.getState();
+    if (playing && tabs && hasStepNotes && !ui.panels.steps) {
+      ui.setPanel('steps', true);
+      openedByPlayback.current = true;
+    } else if (!playing && openedByPlayback.current) {
+      openedByPlayback.current = false;
+      ui.setPanel('steps', false);
+    }
+  }, [playing, tabs, hasStepNotes]);
   return (
     <div className={styles.app}>
       <Toolbar />
@@ -97,21 +111,23 @@ export function App() {
         <div className={styles.boardCol} data-tour="board">
           <div className={styles.boardWrap}>
             <Board />
-            <PlaybackNote />
             {tabs && <PanelTab panel="players" />}
             {tabs && <PanelTab panel="steps" />}
           </div>
           <PlaybackControls />
         </div>
-        <aside
-          ref={stepsRef}
-          id="panel-steps"
-          data-tour="steps"
-          className={`${styles.steps} ${playing ? styles.locked : ''}`}
-          hidden={tabs && !panels.steps}
-        >
-          <StepPanel />
-        </aside>
+        <div className={styles.stepsCol} data-tour="steps-col" hidden={tabs && !panels.steps}>
+          <PlaybackNote />
+          <aside
+            ref={stepsRef}
+            id="panel-steps"
+            data-tour="steps"
+            className={`${styles.steps} ${playing ? styles.locked : ''}`}
+            hidden={tabs && !panels.steps}
+          >
+            <StepPanel />
+          </aside>
+        </div>
       </main>
       <LibraryPanel />
       <Dialog />

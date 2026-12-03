@@ -13,6 +13,8 @@ export interface DialogRequest {
   message?: string;
   /** Champ texte (ex : titre du système), prérempli ; en lecture seule pour un lien à copier. */
   input?: { label: string; value: string; readOnly?: boolean };
+  /** Cases à cocher, avec leur valeur de départ (ex : « avec les notes » à l'export vidéo). */
+  checks?: { id: string; label: string; checked: boolean }[];
   choices: DialogChoice[];
 }
 
@@ -20,6 +22,8 @@ export interface DialogRequest {
 export interface DialogResult {
   choice: string | null;
   text: string;
+  /** État des cases à cocher à la fermeture, par id. */
+  checks: Record<string, boolean>;
 }
 
 interface DialogState {
@@ -43,7 +47,7 @@ export const useDialogStore = create<DialogState>((set, get) => ({
 
 export function openDialog(request: DialogRequest): Promise<DialogResult> {
   // Une seule boîte à la fois : la précédente est annulée.
-  useDialogStore.getState().resolve?.({ choice: null, text: '' });
+  useDialogStore.getState().resolve?.({ choice: null, text: '', checks: {} });
   return new Promise((resolve) =>
     useDialogStore.setState((s) => ({ request, resolve, seq: s.seq + 1 })),
   );

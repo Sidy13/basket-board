@@ -84,9 +84,14 @@ export async function exportCurrentVideo(): Promise<void> {
     return;
   }
 
+  const hasStepNotes = (play.stepNotes?.length ?? 0) > 0;
   const choice = await openDialog({
     title: t('video.optionsTitle'),
     message: t('video.optionsMessage'),
+    // Les notes d'étape ne se proposent que si le système en a (règle 46).
+    ...(hasStepNotes
+      ? { checks: [{ id: 'notes', label: t('video.withNotes'), checked: true }] }
+      : {}),
     choices: [
       { id: 'with', label: t('video.withCurves'), tone: 'primary' },
       { id: 'without', label: t('video.withoutCurves') },
@@ -95,10 +100,11 @@ export async function exportCurrentVideo(): Promise<void> {
   });
   if (choice.choice !== 'with' && choice.choice !== 'without') return;
   const showCurves = choice.choice === 'with';
+  const showNotes = hasStepNotes && choice.checks.notes === true;
   // Un second export a pu démarrer pendant que la boîte était ouverte.
   if (useExportStore.getState().progress !== null) return;
 
-  const { width, height } = canvasSize(play, showCurves);
+  const { width, height } = canvasSize(play, { showCurves, showNotes });
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -114,9 +120,11 @@ export async function exportCurrentVideo(): Promise<void> {
   const scene = createScene(play, timeline, {
     tokenStyle: useUiStore.getState().tokenStyle,
     showCurves,
+    showNotes,
     colors: readColors(),
     legendLabel: (type) => t(`action.${type}`),
     stepLabel: (step, total) => t('video.stepOf', { step, total }),
+    noteLabel: (step) => t('steps.step', { step }),
   });
   const controller = new AbortController();
   useExportStore.setState({ progress: 0, controller });

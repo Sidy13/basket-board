@@ -6,11 +6,14 @@ function DialogBody({ request }: { request: DialogRequest }) {
   const close = useDialogStore((s) => s.close);
   const [text, setText] = useState(request.input?.value ?? '');
   const primary = request.choices.find((c) => c.tone === 'primary') ?? request.choices[0];
-  const cancel = () => close({ choice: null, text });
+  const [checks, setChecks] = useState<Record<string, boolean>>(
+    Object.fromEntries((request.checks ?? []).map((c) => [c.id, c.checked])),
+  );
+  const cancel = () => close({ choice: null, text, checks });
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (primary) close({ choice: primary.id, text });
+    if (primary) close({ choice: primary.id, text, checks });
   };
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
@@ -49,6 +52,16 @@ function DialogBody({ request }: { request: DialogRequest }) {
             />
           </label>
         )}
+        {request.checks?.map((c) => (
+          <label key={c.id} className={styles.check}>
+            <input
+              type="checkbox"
+              checked={checks[c.id] ?? false}
+              onChange={(e) => setChecks((prev) => ({ ...prev, [c.id]: e.target.checked }))}
+            />
+            <span>{c.label}</span>
+          </label>
+        ))}
         <div className={styles.choices}>
           {request.choices.map((c, i) => (
             <button
@@ -56,7 +69,7 @@ function DialogBody({ request }: { request: DialogRequest }) {
               type={c === primary ? 'submit' : 'button'}
               className={`tap ${styles.choice} ${c.tone ? styles[c.tone] : ''}`}
               autoFocus={!request.input && i === 0}
-              onClick={c === primary ? undefined : () => close({ choice: c.id, text })}
+              onClick={c === primary ? undefined : () => close({ choice: c.id, text, checks })}
             >
               {c.label}
             </button>

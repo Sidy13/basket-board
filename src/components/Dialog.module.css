@@ -75,3 +75,19 @@
   height: 12px;
   accent-color: var(--accent-strong);
 }
+
+/* Case à cocher : cible de 44 px en hauteur, le libellé se touche aussi. */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+.check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent-strong);
+}
