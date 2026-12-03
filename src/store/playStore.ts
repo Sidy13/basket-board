@@ -16,6 +16,7 @@ import {
   setBallHolder,
   setCourtType,
   setScreenBarAngle,
+  setStepNote,
   setScreenTarget,
 } from '../domain/play';
 import type {
@@ -49,6 +50,8 @@ interface PlayState {
   setBallHolder: (playerId: string | null) => CommandResult;
   setScreenTarget: (actionId: string, targetId: string | null) => CommandResult;
   setScreenBarAngle: (actionId: string, degrees: number) => CommandResult;
+  /** Note écrite d'une étape ; un texte vide l'efface (règle 46). */
+  setStepNote: (step: number, text: string) => CommandResult;
   setCourtType: (type: CourtType) => void;
   clear: () => void;
   /** Charge une ardoise (système ouvert, brouillon, import) : l'historique repart de zéro. */
@@ -95,6 +98,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
     setScreenTarget: (actionId, targetId) => apply(setScreenTarget(get().play, actionId, targetId)),
     setScreenBarAngle: (actionId, degrees) =>
       apply(setScreenBarAngle(get().play, actionId, degrees)),
+    setStepNote: (step, text) => apply(setStepNote(get().play, step, text)),
     setCourtType: (type) => commit(setCourtType(get().play, type)),
     clear: () => commit(clearBoard(get().play)),
     load: (play) => set({ history: createHistory(play), play }),

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { TOUR_STEPS } from '../content/tutorial';
-import { placeBubble, type Box, type BubblePlacement } from '../rendering/bubble';
+import { dockBubble, placeBubble, type Box, type BubblePlacement } from '../rendering/bubble';
 import { closeTutorial, nextTutorialStep, prevTutorialStep } from '../store/tutorialCommands';
 import { useTutorialStore } from '../store/tutorialStore';
 import { t } from '../i18n';
@@ -13,13 +13,15 @@ const FALLBACK_SIZE = { width: 320, height: 170 };
 interface Layout {
   /** Rectangle de l'élément (marge comprise) ; null : pas d'élément, tout l'écran est assombri. */
   box: Box | null;
+  /** Zone qui reste utilisable pendant l'étape (ex : la barre de lecture), ou null. */
+  hole: Box | null;
   placement: BubblePlacement;
 }
 
-function measure(target: string | undefined): Box | null {
+function measure(target: string | undefined, scroll = true): Box | null {
   const el = target ? document.querySelector<HTMLElement>(`[data-tour="${target}"]`) : null;
   if (!el) return null;
-  el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  if (scroll) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   const r = el.getBoundingClientRect();
   if (r.width === 0 || r.height === 0) return null;
   return {
@@ -58,14 +60,28 @@ function TutorialRun() {
     return () => cancelAnimationFrame(id);
   }, [index]);
 
+  // La barre de lecture change de taille quand la lecture démarre : on remesure.
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => setTick((n) => n + 1));
+    for (const name of [step.target, step.interactive]) {
+      const el = name ? document.querySelector(`[data-tour="${name}"]`) : null;
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, [step]);
+
   useLayoutEffect(() => {
     const box = measure(step.target);
+    const hole = box && step.interactive ? measure(step.interactive, false) : null;
     const bubble = bubbleRef.current;
     const size = bubble
       ? { width: bubble.offsetWidth, height: bubble.offsetHeight }
       : FALLBACK_SIZE;
     const viewport = { width: window.innerWidth, height: window.innerHeight };
-    setLayout({ box, placement: placeBubble(box, size, viewport) });
+    const placement =
+      box && step.dock ? dockBubble(box, size, viewport, hole) : placeBubble(box, size, viewport);
+    setLayout({ box, hole, placement });
   }, [step, tick]);
 
   useEffect(() => {
@@ -98,6 +114,7 @@ function TutorialRun() {
   }, []);
 
   const box = layout?.box ?? null;
+  const hole = layout?.hole ?? null;
   const placement = layout?.placement;
   // Sans élément, un cadre sans taille au centre : son ombre assombrit tout l'écran.
   const spot = box ?? { x: window.innerWidth / 2, y: window.innerHeight / 2, width: 0, height: 0 };
@@ -108,6 +125,26 @@ function TutorialRun() {
         className={`${styles.spot} ${box ? styles.lit : ''}`}
         style={{ left: spot.x, top: spot.y, width: spot.width, height: spot.height }}
       />
+      {hole ? (
+        // Quatre pans autour de la zone utilisable : le reste de la page ne répond pas.
+        <>
+          <div className={styles.block} style={{ left: 0, top: 0, right: 0, height: hole.y }} />
+          <div
+            className={styles.block}
+            style={{ left: 0, top: hole.y + hole.height, right: 0, bottom: 0 }}
+          />
+          <div
+            className={styles.block}
+            style={{ left: 0, top: hole.y, width: hole.x, height: hole.height }}
+          />
+          <div
+            className={styles.block}
+            style={{ left: hole.x + hole.width, top: hole.y, right: 0, height: hole.height }}
+          />
+        </>
+      ) : (
+        <div className={styles.block} style={{ inset: 0 }} />
+      )}
       <div
         ref={bubbleRef}
         className={styles.bubble}

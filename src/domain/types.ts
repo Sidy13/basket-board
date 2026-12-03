@@ -23,7 +23,7 @@ export interface Player {
   label?: string;
 }
 
-export type ActionType = 'move' | 'dribble' | 'pass' | 'screen';
+export type ActionType = 'move' | 'dribble' | 'pass' | 'shot' | 'screen';
 
 interface BaseAction {
   id: string;
@@ -47,6 +47,11 @@ export interface PassAction extends BaseAction {
   toPlayerId: string;
 }
 
+/** Tir vers le panier le plus proche, après les déplacements de l'étape (règle 45). */
+export interface ShotAction extends BaseAction {
+  type: 'shot';
+}
+
 export interface ScreenAction extends BaseAction {
   type: 'screen';
   path: Point[];
@@ -55,18 +60,29 @@ export interface ScreenAction extends BaseAction {
   barAngle?: number;
 }
 
-export type Action = MoveAction | DribbleAction | PassAction | ScreenAction;
+export type Action = MoveAction | DribbleAction | PassAction | ShotAction | ScreenAction;
 
 /** Actions qui portent une courbe dessinée. */
 export type PathAction = MoveAction | DribbleAction | ScreenAction;
 
 export function isPathAction(a: Action): a is PathAction {
-  return a.type !== 'pass';
+  return a.type !== 'pass' && a.type !== 'shot';
+}
+
+/** Actions de balle de la phase B : passe ou tir (une seule par étape, règle 17). */
+export function isBallAction(a: Action): a is PassAction | ShotAction {
+  return a.type === 'pass' || a.type === 'shot';
 }
 
 export interface CourtConfig {
   type: CourtType;
   standard: 'FIBA';
+}
+
+/** Note écrite d'une étape (règle 46). */
+export interface StepNote {
+  step: number;
+  text: string;
 }
 
 export interface Play {
@@ -79,6 +95,8 @@ export interface Play {
   actions: Action[];
   /** Explication écrite du système (texte libre, lecture seule dans l'interface). */
   notes?: string;
+  /** Notes par étape, triées par étape ; seules les étapes qui existent en ont une (règle 46). */
+  stepNotes?: StepNote[];
   createdAt: string;
   updatedAt: string;
 }

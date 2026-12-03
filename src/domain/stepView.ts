@@ -3,7 +3,7 @@
 // lecture comme les exports l'ignorent.
 import { positionAt } from './positions';
 import { holderAtStart } from './possession';
-import { hasPassAt, hasPathActionAt, maxStep } from './steps';
+import { hasBallActionAt, hasPathActionAt, maxStep } from './steps';
 import type { Action, ActionType, Play, Point } from './types';
 
 /** Toutes les courbes, aucune, ou une seule étape (jusqu'à la prochaine, encore vide). */
@@ -46,5 +46,7 @@ export function isViewStepBusy(
   playerId: string,
   step: number,
 ): boolean {
-  return type === 'pass' ? hasPassAt(play, step) : hasPathActionAt(play, playerId, step);
+  return type === 'pass' || type === 'shot'
+    ? hasBallActionAt(play, step)
+    : hasPathActionAt(play, playerId, step);
 }

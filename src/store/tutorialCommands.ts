@@ -10,6 +10,8 @@ import { useTutorialStore } from './tutorialStore';
 import { useUiStore } from './uiStore';
 
 function showStep(index: number): void {
+  // Une lecture lancée pendant l'étape « Lecture » ne continue pas sous les étapes suivantes.
+  usePlaybackStore.getState().stop();
   const step = TOUR_STEPS[index];
   if (step?.panel) useUiStore.getState().setPanel(step.panel, true);
   useTutorialStore.setState({ index });
@@ -52,6 +54,7 @@ export function prevTutorialStep(): void {
 export function closeTutorial(): void {
   const { active, panelsBefore, boardBefore } = useTutorialStore.getState();
   if (!active) return;
+  usePlaybackStore.getState().stop();
   if (boardBefore) {
     usePlayStore.setState({ history: boardBefore.history, play: boardBefore.history.present });
     useLibraryStore.setState({ openId: boardBefore.openId, baseline: boardBefore.baseline });

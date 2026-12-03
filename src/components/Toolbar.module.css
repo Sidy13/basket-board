@@ -127,6 +127,9 @@
 .tool {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  /* Même sans icône (écran étroit) : assez large pour une zone tactile de 44 px. */
+  min-width: 44px;
   gap: 6px;
   height: 30px;
   padding: 0 11px;

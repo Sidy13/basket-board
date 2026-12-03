@@ -1,6 +1,6 @@
 // Validation des invariants métier (CLAUDE.md section 4).
 import { possessionIssues } from './possession';
-import { hasPassAt, hasPathActionAt } from './steps';
+import { hasBallActionAt, hasPathActionAt } from './steps';
 import {
   isPathAction,
   MAX_PLAYERS_PER_TEAM,
@@ -77,7 +77,9 @@ export function checkAddAction(play: Play, action: Action): DomainError | null {
   }
   if (action.type === 'pass') {
     if (!isValidReceiver(play, action.playerId, action.toPlayerId)) return 'INVALID_RECEIVER';
-    if (hasPassAt(play, action.step)) return 'PASS_CONFLICT';
+  }
+  if ((action.type === 'pass' || action.type === 'shot') && hasBallActionAt(play, action.step)) {
+    return 'PASS_CONFLICT';
   }
   if (
     action.type === 'screen' &&

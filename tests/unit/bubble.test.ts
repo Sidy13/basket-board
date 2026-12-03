@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeBubble } from '../../src/rendering/bubble';
+import { dockBubble, placeBubble } from '../../src/rendering/bubble';
 
 const view = { width: 1000, height: 700 };
 const bubble = { width: 300, height: 140 };
@@ -46,5 +46,24 @@ describe('placeBubble (tutoriel)', () => {
   it('centrée quand l’élément occupe tout l’écran', () => {
     const all = { x: 0, y: 0, width: 1000, height: 700 };
     expect(placeBubble(all, bubble, view).side).toBe('center');
+  });
+});
+
+describe('dockBubble (tutoriel, lecture)', () => {
+  const board = { x: 210, y: 100, width: 590, height: 600 };
+  const bar = { x: 210, y: 650, width: 590, height: 50 };
+
+  it('se pose dans le coin bas gauche du terrain, au-dessus de la barre de lecture', () => {
+    const p = dockBubble(board, bubble, view, bar);
+    expect(p.side).toBe('inside');
+    expect(p.x).toBe(222);
+    expect(p.y + bubble.height).toBe(650 - 12);
+  });
+
+  it('reste dans l’écran, même si le terrain dépasse', () => {
+    const p = dockBubble({ x: 800, y: 0, width: 400, height: 900 }, bubble, view, null);
+    expect(p.x + bubble.width).toBeLessThanOrEqual(view.width - 12);
+    expect(p.y).toBeGreaterThanOrEqual(12);
+    expect(p.y + bubble.height).toBeLessThanOrEqual(view.height - 12);
   });
 });

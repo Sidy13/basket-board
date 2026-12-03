@@ -1,5 +1,5 @@
 // Numéros d'étape : attribution (CLAUDE.md 8.2) et normalisation (règle 13).
-import { isPathAction, type Action, type ActionType, type Play } from './types';
+import { isBallAction, isPathAction, type Action, type ActionType, type Play } from './types';
 
 export type StepMode = 'next' | 'same';
 
@@ -32,9 +32,9 @@ export function hasPathActionAt(
   );
 }
 
-/** Règle 17 : y a-t-il déjà une passe à cette étape ? */
-export function hasPassAt(play: Play, step: number, exceptActionId?: string): boolean {
-  return play.actions.some((a) => a.id !== exceptActionId && a.step === step && a.type === 'pass');
+/** Règle 17 : y a-t-il déjà une passe ou un tir à cette étape ? */
+export function hasBallActionAt(play: Play, step: number, exceptActionId?: string): boolean {
+  return play.actions.some((a) => a.id !== exceptActionId && a.step === step && isBallAction(a));
 }
 
 /** L'étape est-elle déjà prise pour ce type d'action (règles 5 et 17) ? */
@@ -45,8 +45,8 @@ export function isStepTaken(
   step: number,
   exceptActionId?: string,
 ): boolean {
-  return type === 'pass'
-    ? hasPassAt(play, step, exceptActionId)
+  return type === 'pass' || type === 'shot'
+    ? hasBallActionAt(play, step, exceptActionId)
     : hasPathActionAt(play, playerId, step, exceptActionId);
 }
 
@@ -62,15 +62,33 @@ export function resolveStep(
   return step;
 }
 
-/** Règle 13 : renumérote en 1, 2, 3... sans changer l'ordre relatif ni les étapes partagées. */
+/**
+ * Règle 13 : renumérote en 1, 2, 3... sans changer l'ordre relatif ni les étapes partagées.
+ * Règle 46 : la note d'une étape la suit dans la renumérotation, et disparaît avec elle.
+ */
 export function normalizeSteps(play: Play): Play {
   const distinct = [...new Set(play.actions.map((a) => a.step))].sort((a, b) => a - b);
-  if (distinct.every((s, i) => s === i + 1)) return play;
   const mapping = new Map(distinct.map((s, i) => [s, i + 1]));
+  const notes = play.stepNotes?.flatMap((n) => {
+    const step = mapping.get(n.step);
+    return step === undefined ? [] : [{ step, text: n.text }];
+  });
+  const sameNotes =
+    (notes?.length ?? 0) === (play.stepNotes?.length ?? 0) &&
+    (notes ?? []).every((n, i) => n.step === play.stepNotes?.[i]?.step);
+  if (distinct.every((s, i) => s === i + 1) && sameNotes) return play;
+  const { stepNotes, ...rest } = play;
+  void stepNotes;
   return {
-    ...play,
+    ...rest,
     actions: play.actions.map((a) => ({ ...a, step: mapping.get(a.step) ?? a.step })),
+    ...(notes && notes.length > 0 ? { stepNotes: notes } : {}),
   };
+}
+
+/** Note d'une étape, ou null. */
+export function stepNote(play: Play, step: number): string | null {
+  return play.stepNotes?.find((n) => n.step === step)?.text ?? null;
 }
 
 export interface StepGroup {

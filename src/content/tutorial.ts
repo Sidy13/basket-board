@@ -9,6 +9,10 @@ export interface TourStep {
   target?: string;
   /** Panneau latéral à ouvrir pour que l'élément soit visible (tablette). */
   panel?: SidePanel;
+  /** data-tour d'une zone qui reste utilisable pendant l'étape (le reste de la page est figé). */
+  interactive?: string;
+  /** Bulle posée dans l'élément (coin bas gauche) plutôt qu'à côté : élément trop grand. */
+  dock?: boolean;
   title: MessageKey;
   text: MessageKey;
 }
@@ -38,7 +42,9 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     id: 'playback',
-    target: 'playback',
+    target: 'board',
+    interactive: 'playback',
+    dock: true,
     title: 'tour.playback.title',
     text: 'tour.playback.text',
   },

@@ -193,7 +193,7 @@ function drawActions(
     ctx.fillStyle = ink;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = action.type === 'dribble' ? 0.11 : 0.13;
+    ctx.lineWidth = action.type === 'dribble' || action.type === 'shot' ? 0.11 : 0.13;
     if (action.type === 'pass') ctx.setLineDash([0.28, 0.2]);
     ctx.stroke(new Path2D(shape.line));
     ctx.setLineDash([]);
@@ -259,10 +259,16 @@ function drawTokens(
   }
 }
 
-function drawBall(ctx: CanvasRenderingContext2D, scene: VideoScene, ball: Point | null): void {
+function drawBall(
+  ctx: CanvasRenderingContext2D,
+  scene: VideoScene,
+  ball: Point | null,
+  offsetShare: number,
+): void {
   if (!ball) return;
   const m = toMeters(ball, scene.play.court.type);
-  const offset = TOKEN_RADIUS * 0.78;
+  // Au panier (tir) le ballon se centre sur l'arceau : le décalage « à la main » s'efface.
+  const offset = TOKEN_RADIUS * 0.78 * offsetShare;
   const r = 0.24;
   ctx.save();
   ctx.translate(m.x + offset, m.y - offset);
@@ -300,15 +306,17 @@ function drawLegend(ctx: CanvasRenderingContext2D, scene: VideoScene): void {
   );
   const used = widths.reduce((sum, n) => sum + n, 0);
   const gaps = scene.legend.length - 1;
-  // Les quatre types sur un demi-terrain : on resserre pour rester dans l'image.
+  // Les cinq types sur un demi-terrain : on réduit l'ensemble pour rester dans l'image.
   const room = w + 2 * COURT_MARGIN - 0.4;
-  const space = gaps > 0 ? Math.min(0.9, Math.max(0.3, (room - used) / gaps)) : 0;
-  const total = used + space * gaps;
+  const fit = Math.min(1, room / (used + 0.3 * gaps));
+  const space = gaps > 0 ? Math.min(0.9, Math.max(0.3, (room - used * fit) / gaps)) : 0;
+  const total = used * fit + space * gaps;
   let x = (w - total) / 2;
   scene.legend.forEach((item, i) => {
     const sample = legendSample(item.type);
     ctx.save();
     ctx.translate(x, y);
+    ctx.scale(fit, fit);
     ctx.strokeStyle = colors.text;
     ctx.fillStyle = colors.text;
     ctx.lineCap = 'round';
@@ -326,8 +334,16 @@ function drawLegend(ctx: CanvasRenderingContext2D, scene: VideoScene): void {
       ctx.stroke();
     }
     ctx.restore();
-    text(ctx, scene, item.label, { x: x + SAMPLE_LENGTH + gap, y }, size, colors.text, 'left');
-    x += widths[i]! + space;
+    text(
+      ctx,
+      scene,
+      item.label,
+      { x: x + (SAMPLE_LENGTH + gap) * fit, y },
+      size * fit,
+      colors.text,
+      'left',
+    );
+    x += widths[i]! * fit + space;
   });
 }
 
@@ -347,7 +363,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, scene: VideoScene, t: n
 
   const frame = sample(scene.timeline, scene.play, t);
   drawTokens(ctx, scene, frame.players);
-  drawBall(ctx, scene, frame.ball);
+  drawBall(ctx, scene, frame.ball, frame.ballOffset);
   drawLegend(ctx, scene);
 
   const total = scene.timeline.stepBounds.length;

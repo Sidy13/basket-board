@@ -4,7 +4,8 @@ import styles from './Ball.module.css';
 
 export const BALL_RADIUS = 0.24;
 /** Décalage du ballon par rapport au centre du jeton (en haut à droite). */
-const OFFSET = TOKEN_RADIUS * 0.78;
+export const BALL_OFFSET = TOKEN_RADIUS * 0.78;
+const OFFSET = BALL_OFFSET;
 
 interface Props {
   /** Porteur à la fin de l'ardoise (affiché estompé), plutôt que porteur initial. */

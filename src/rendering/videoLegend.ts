@@ -1,9 +1,9 @@
 // Légende des tracés en bas de la vidéo (décision 22) : seulement les types présents dans le
 // système, dessinés avec les mêmes marqueurs que le plateau (CLAUDE.md 2).
 import type { ActionType, Play, Point } from '../domain/types';
-import { arrow, screenBar, toSvgPath, wavy } from './markers';
+import { arrow, screenBar, shotArrow, toSvgPath, wavy } from './markers';
 
-const ORDER: readonly ActionType[] = ['move', 'dribble', 'pass', 'screen'];
+const ORDER: readonly ActionType[] = ['move', 'dribble', 'pass', 'shot', 'screen'];
 
 /** Hauteur du bandeau ajouté sous le terrain, en mètres. */
 export const LEGEND_HEIGHT = 0.9;
@@ -25,6 +25,14 @@ export function legendSample(type: ActionType): LegendSample {
     x: (SAMPLE_LENGTH * i) / 10,
     y: 0,
   }));
+  if (type === 'shot') {
+    const outline = shotArrow(straight[0]!, straight[straight.length - 1]!, {
+      shaft: 0.07,
+      head: 0.2,
+      headLength: 0.45,
+    });
+    return { line: outline ?? '', head: null, bar: null };
+  }
   if (type === 'screen') {
     return { line: toSvgPath(straight), head: null, bar: screenBar(straight, 0.5) };
   }

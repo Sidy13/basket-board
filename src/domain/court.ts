@@ -12,3 +12,16 @@ export function normalizedToMeters(p: Point, type: CourtType): Point {
   const { w, h } = COURT_METERS[type];
   return { x: p.x * w, y: p.y * h };
 }
+
+/** Centre du panier à 1,575 m de la ligne de fond (CLAUDE.md 7.1). */
+export const BASKET_FROM_BASELINE = 1.575;
+
+/**
+ * Panier visé par un tir, en coordonnées normalisées : celui du demi-terrain, ou le plus
+ * proche du tireur sur le terrain complet (paniers de gauche et de droite, au milieu de la largeur).
+ */
+export function basketPoint(type: CourtType, from: Point): Point {
+  if (type === 'half') return { x: 0.5, y: BASKET_FROM_BASELINE / COURT_METERS.half.h };
+  const x = BASKET_FROM_BASELINE / COURT_METERS.full.w;
+  return { x: from.x <= 0.5 ? x : 1 - x, y: 0.5 };
+}

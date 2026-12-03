@@ -1,8 +1,9 @@
 import { possessionIssues } from '../domain/possession';
-import { stepGroups } from '../domain/steps';
+import { stepGroups, stepNote } from '../domain/steps';
 import { clampStepView } from '../domain/stepView';
 import { focusAction } from '../store/commands';
 import { Icon } from './Icon';
+import { StepNote } from './StepNote';
 import type { ActionType } from '../domain/types';
 import { usePlayStore } from '../store/playStore';
 import { useUiStore } from '../store/uiStore';
@@ -14,6 +15,7 @@ const GLYPH: Record<ActionType, string> = {
   move: '→',
   dribble: '〰',
   pass: '⇢',
+  shot: '⇨',
   screen: '⊥',
 };
 
@@ -64,6 +66,7 @@ export function StepPanel() {
                 {t(view === g.step ? 'steps.showAll' : 'steps.showOnly')}
               </span>
             </button>
+            <StepNote step={g.step} note={stepNote(play, g.step)} />
             <div className={styles.actions}>
               {g.actions.map((a) => {
                 const p = playerOf.get(a.playerId);

@@ -51,14 +51,15 @@ describe('« Exemple Tuto »', () => {
     expect(possessionIssues(play)).toEqual([]);
     const tl = buildTimeline(play);
     expect(tl.issue).toBeNull();
-    expect(tl.stepBounds).toHaveLength(3);
+    expect(tl.stepBounds).toHaveLength(4);
   });
 
-  it('montre un dribble, un écran, une passe et deux actions dans la même étape', () => {
+  it('montre un dribble, un écran, une passe, un tir, des notes d’étape et deux actions simultanées', () => {
     expect(new Set(play.actions.map((a) => a.type))).toEqual(
-      new Set(['dribble', 'move', 'screen', 'pass']),
+      new Set(['dribble', 'move', 'screen', 'pass', 'shot']),
     );
     expect(play.actions.filter((a) => a.step === 1)).toHaveLength(2);
+    expect(play.stepNotes?.map((n) => n.step)).toEqual([1, 2, 3, 4]);
   });
 
   it('n’est pas un playbook prêt à l’emploi et ne ressemble à aucun système de la bibliothèque', () => {

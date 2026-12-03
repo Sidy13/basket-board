@@ -1,8 +1,10 @@
 // Position d'un joueur à une étape donnée (règle 10).
+import { basketPoint } from './court';
 import {
   isPathAction,
   type Action,
   type PassAction,
+  type ShotAction,
   type PathAction,
   type Play,
   type Point,
@@ -45,4 +47,13 @@ export function passEndpoints(play: Play, pass: PassAction): { from: Point; to: 
   const from = positionAt(play, pass.playerId, pass.step);
   const to = positionAt(play, pass.toPlayerId, pass.step);
   return from && to ? { from, to } : null;
+}
+
+/**
+ * Règle 45 : un tir part de la position d'arrivée du tireur à l'étape du tir (phase B) et va
+ * vers le panier visé, le plus proche sur le terrain complet.
+ */
+export function shotEndpoints(play: Play, shot: ShotAction): { from: Point; to: Point } | null {
+  const from = positionAt(play, shot.playerId, shot.step);
+  return from ? { from, to: basketPoint(play.court.type, from) } : null;
 }

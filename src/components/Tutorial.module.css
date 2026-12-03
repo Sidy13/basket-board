@@ -4,6 +4,12 @@
   position: fixed;
   inset: 0;
   z-index: 50;
+  /* Ce sont les pans « block » qui captent les clics : une zone peut rester utilisable. */
+  pointer-events: none;
+}
+.block {
+  position: fixed;
+  pointer-events: auto;
 }
 
 /* Cadre sur l'élément expliqué : son ombre géante assombrit tout le reste, un peu seulement. */
@@ -25,6 +31,7 @@
 
 .bubble {
   position: fixed;
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -48,6 +55,10 @@
 }
 .bubble[data-side='top'] .arrow {
   bottom: -7px;
+}
+.bubble[data-side='inside'] .arrow,
+.bubble[data-side='center'] .arrow {
+  display: none;
 }
 .bubble[data-side='right'] .arrow {
   left: -7px;

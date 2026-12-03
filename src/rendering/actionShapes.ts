@@ -1,13 +1,17 @@
 // Géométrie d'affichage de chaque action (en mètres), selon les conventions des playbooks
 // (CLAUDE.md 2) : trait plein + flèche, trait ondulé + flèche, pointillé + flèche, trait en T.
-import { passEndpoints, positionAt } from '../domain/positions';
+import { passEndpoints, positionAt, shotEndpoints } from '../domain/positions';
 import type { Action, CourtType, Play, Point } from '../domain/types';
 import { TOKEN_RADIUS, toMeters } from './coords';
+import { dist, unit } from './geometry';
 import {
   arrow,
+  BADGE_RADIUS,
   badgePosition,
   SCREEN_BAR_WIDTH,
+  SHOT_ARROW,
   screenBar,
+  shotArrow,
   toSvgPath,
   trimSegment,
   wavy,
@@ -29,6 +33,8 @@ export interface ActionShape {
 }
 
 const GAP = TOKEN_RADIUS + 0.08;
+/** La flèche de tir s'arrête avant le cercle du panier, qu'elle ne doit pas cacher. */
+const RIM_GAP = 0.45;
 
 /**
  * Lecture et vidéo : le jeton plein du poseur est posé sur son écran et cachait la barre, qui
@@ -57,6 +63,23 @@ export function actionShape(
       hit: toSvgPath(seg),
       badge: badgePosition(seg, 0),
     };
+  }
+
+  if (action.type === 'shot') {
+    const ends = shotEndpoints(play, action);
+    if (!ends) return null;
+    const seg = trimSegment(m(ends.from), m(ends.to), GAP, RIM_GAP);
+    const outline = shotArrow(seg[0], seg[1]);
+    if (!outline) return null;
+    // Pastille à côté de la tige épaisse, près du tireur.
+    const along = Math.min(0.7, dist(seg[0], seg[1]) / 2);
+    const u = unit(seg[0], seg[1]);
+    const offset = SHOT_ARROW.shaft + BADGE_RADIUS + 0.1;
+    const badge = {
+      x: seg[0].x + u.x * along - u.y * offset,
+      y: seg[0].y + u.y * along + u.x * offset,
+    };
+    return { line: outline, head: null, bar: null, link: null, hit: toSvgPath(seg), badge };
   }
 
   const meters = action.path.map(m);

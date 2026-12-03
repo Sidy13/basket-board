@@ -14,7 +14,7 @@ const SPEC: PlaySpec = {
   slug: 'exemple',
   title: TUTORIAL_EXAMPLE_TITLE,
   notes:
-    'Exemple pour le tutoriel : le meneur dribble vers le côté pendant que l’ailier coupe (étape 1), le pivot pose un écran (étape 2), puis le meneur passe à l’arrière (étape 3).',
+    'Exemple pour le tutoriel : le meneur dribble pendant que l’ailier coupe (étape 1), le pivot pose un écran (étape 2), le meneur passe à l’arrière (étape 3), puis l’arrière tire (étape 4).',
   offense: OFFENSE,
   defense: guarded(OFFENSE),
   ball: 'G',
@@ -30,9 +30,14 @@ const SPEC: PlaySpec = {
           ],
         },
       ],
+      note: 'Le meneur dribble vers le côté, l’ailier coupe vers le cercle.',
     },
-    { moves: [{ who: 'C', kind: 'screen', target: 'G', via: [[10.2, 7.4]] }] },
-    { pass: { from: 'G', to: 'SG' } },
+    {
+      moves: [{ who: 'C', kind: 'screen', target: 'G', via: [[10.2, 7.4]] }],
+      note: 'Le pivot pose un écran sur le défenseur du meneur.',
+    },
+    { pass: { from: 'G', to: 'SG' }, note: 'Passe à l’arrière, libéré par l’écran.' },
+    { shot: 'SG', note: 'L’arrière tire.' },
   ],
 };
 

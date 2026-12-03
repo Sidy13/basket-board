@@ -14,7 +14,7 @@ import { Icon } from './Icon';
 import styles from './Toolbar.module.css';
 
 const COURTS: CourtType[] = ['half', 'full'];
-const TOOLS: Tool[] = ['select', 'move', 'pass', 'screen'];
+const TOOLS: Tool[] = ['select', 'move', 'pass', 'shot', 'screen'];
 
 /**
  * En-tête sur deux lignes. En haut : l'application, les actions (Bibliothèque, Enregistrer)

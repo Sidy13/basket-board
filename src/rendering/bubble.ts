@@ -13,8 +13,11 @@ export interface Size {
   height: number;
 }
 
-/** Côté de l'élément où se pose la bulle ; « center » : pas d'élément, ou aucune place à côté. */
-export type BubbleSide = 'bottom' | 'top' | 'right' | 'left' | 'center';
+/**
+ * Côté de l'élément où se pose la bulle ; « center » : pas d'élément, ou aucune place à côté ;
+ * « inside » : posée dans l'élément, sans pointe (voir dockBubble).
+ */
+export type BubbleSide = 'bottom' | 'top' | 'right' | 'left' | 'center' | 'inside';
 
 export interface BubblePlacement {
   x: number;
@@ -24,7 +27,8 @@ export interface BubblePlacement {
   arrow: number;
 }
 
-const ORDER: Exclude<BubbleSide, 'center'>[] = ['bottom', 'top', 'right', 'left'];
+type EdgeSide = 'bottom' | 'top' | 'right' | 'left';
+const ORDER: EdgeSide[] = ['bottom', 'top', 'right', 'left'];
 /** Marge minimale entre la pointe et le coin de la bulle. */
 const ARROW_INSET = 18;
 
@@ -60,7 +64,7 @@ export function placeBubble(
     right: viewport.width - margin - (target.x + target.width + gap),
     left: target.x - gap - margin,
   };
-  const fits = (side: Exclude<BubbleSide, 'center'>) =>
+  const fits = (side: EdgeSide) =>
     side === 'bottom' || side === 'top' ? room[side] >= bubble.height : room[side] >= bubble.width;
 
   const side = ORDER.find(fits);
@@ -84,4 +88,29 @@ export function placeBubble(
     side,
     arrow: clamp(cy - y, ARROW_INSET, bubble.height - ARROW_INSET),
   };
+}
+
+/**
+ * Bulle posée **dans** un grand élément (le terrain), dans son coin bas gauche et au-dessus de
+ * `above` (la barre de lecture), pour laisser voir le reste pendant que le coach essaie. Sans pointe.
+ */
+export function dockBubble(
+  target: Box,
+  bubble: Size,
+  viewport: Size,
+  above: Box | null,
+  margin = 12,
+): BubblePlacement {
+  const bottom = above ? above.y : target.y + target.height;
+  const x = clamp(
+    target.x + margin,
+    margin,
+    Math.max(margin, viewport.width - margin - bubble.width),
+  );
+  const y = clamp(
+    bottom - margin - bubble.height,
+    margin,
+    Math.max(margin, viewport.height - margin - bubble.height),
+  );
+  return { x: Math.round(x), y: Math.round(y), side: 'inside', arrow: 0 };
 }

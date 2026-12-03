@@ -1,7 +1,7 @@
 // Pages du PDF : une par étape de chaque système, dans l'ordre du playbook (règle 35).
 import { holderAtStart } from './possession';
 import { positionAtStart } from './stepView';
-import { stepGroups } from './steps';
+import { stepGroups, stepNote } from './steps';
 import type { Action, Play, Player } from './types';
 
 export interface PrintPage {
@@ -28,6 +28,8 @@ export interface StepSnapshot {
   players: Player[];
   holderId: string | null;
   actions: Action[];
+  /** Note écrite de l'étape (règle 46), ou null. */
+  note: string | null;
 }
 
 /** Situation d'une étape, comme la vue « une étape » du plateau. */
@@ -39,5 +41,6 @@ export function stepSnapshot(play: Play, step: number): StepSnapshot {
     })),
     holderId: holderAtStart(play, step),
     actions: play.actions.filter((a) => a.step === step),
+    note: stepNote(play, step),
   };
 }

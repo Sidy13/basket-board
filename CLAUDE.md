@@ -37,11 +37,13 @@ Le coach (ou son staff) doit pouvoir, en quelques gestes :
 | Déplacement (cut / move) | Courbe d'un joueur sans balle. |
 | Dribble | Déplacement d'un joueur **avec** la balle. |
 | Passe | Transfert de balle d'un joueur à un autre, à une étape donnée. |
+| Tir | Le porteur de balle tire vers le panier à une étape donnée (règle 45). La balle part vers le panier et n'a plus de porteur. |
+| Note d'étape | Texte libre écrit par le coach pour une étape (champ `stepNotes` du `Play`, règle 46). Affichée dans la carte de l'étape et sur la page PDF de cette étape. |
 | Écran (screen) | Un joueur bloque un défenseur pour libérer un coéquipier. Représenté par un trait terminé par une barre perpendiculaire (convention classique des playbooks). |
 | Porteur | Joueur qui a la balle à un instant donné. Un seul porteur à la fois. |
 | Lecture (playback) | Animation de l'ardoise : les jetons suivent leurs courbes dans l'ordre des étapes. État transitoire, jamais sauvegardé. |
 | Timeline | Structure **calculée** à partir du `Play` qui associe à chaque instant `t` la position de chaque joueur et de la balle. |
-| Phase | Sous-division d'une étape : phase A (déplacements, dribbles, écrans), puis phase B (passes). |
+| Phase | Sous-division d'une étape : phase A (déplacements, dribbles, écrans), puis phase B (une passe ou un tir). |
 | Système | Synonyme coach d'une ardoise enregistrée (ex: "Horns", "Flex"). Dans le code, c'est un `Play`. |
 | Bibliothèque | Ensemble des systèmes enregistrés sur l'appareil. Permet de lister, rechercher, rouvrir, revoir (lecture), dupliquer, renommer et supprimer des systèmes. |
 | Playbook | Liste **ordonnée** de systèmes avec un titre (ex : « Attaque placée U15 »). Ne contient que des références : un système peut être dans plusieurs playbooks. S'exporte en un PDF (une page par étape de chaque système). |
@@ -72,6 +74,7 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 | Déplacement sans balle | Trait plein, courbe, flèche à l'extrémité |
 | Dribble | Trait ondulé (zigzag lissé), flèche à l'extrémité |
 | Passe | Trait pointillé du porteur vers le receveur, flèche à l'extrémité |
+| Tir | Flèche **épaisse et creuse** (contour seul, sans remplissage) du tireur vers le panier, à ne pas confondre avec la flèche pleine d'un déplacement (règle 45) |
 | Écran | Trait plein terminé par une barre, perpendiculaire par défaut (forme de T) ; le coach peut la tourner (règle 41) |
 | Balle | Petit ballon orange accroché au porteur initial |
 | Numéro d'étape | Pastille numérotée posée près du début de la courbe |
@@ -92,7 +95,7 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 - Deux équipes sur le terrain, couleurs distinctes.
 - Dessin à main levée d'une courbe depuis un joueur, avec lissage.
 - Numérotation : chaque action a un numéro d'étape modifiable. Plusieurs actions peuvent avoir le même numéro.
-- Outils : **déplacement**, **passe**, **écran**. Pas d'outil dédié au dribble : un déplacement du porteur de balle est automatiquement un **dribble** (décision 19).
+- Outils : **déplacement**, **passe**, **tir**, **écran**. Pas d'outil dédié au dribble : un déplacement du porteur de balle est automatiquement un **dribble** (décision 19).
 - Balle : définition du porteur initial, mise à jour logique du porteur après chaque passe.
 - Annuler / rétablir (undo / redo), effacer tout.
 - **Sélection multiple** d'actions d'une même étape, pour changer leur étape ou les supprimer ensemble.
@@ -110,6 +113,7 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 - Synchronisation de la bibliothèque entre appareils (le lien de partage de M7 couvre l'envoi d'un système).
 - Export PDF multi-pages (**livré en M6** par l'impression du navigateur, décision 21).
 - Partage par lien (**livré en M7**, sans compte ni serveur : décision 23).
+- Tir et notes par étape (décisions 30 et 31, règles 45 et 46) : **livrés**.
 - Tutoriel de premier lancement (décision 28) et fichiers JSON de playbooks, export et import (décision 29, règles 42 à 44) : **livrés**.
 - Comptes utilisateurs.
 - Annotations texte libres.
@@ -134,7 +138,7 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 6. Il y a **un seul porteur de balle** à tout instant. Le porteur initial est choisi parmi les joueurs de l'équipe qui a la balle (attaque).
 7. **Dribble** : un déplacement du porteur courant de l'étape (porteur au début de l'étape) **est** un dribble, tout autre déplacement est sans balle. Le type (`move` / `dribble`) est **déduit** de la possession et recalculé après chaque modification ; il n'est jamais choisi par le coach (décision 19).
 8. **Passe** : l'émetteur doit être le porteur à cette étape, le receveur est un autre joueur de la même équipe. Après la passe, le receveur devient porteur.
-9. Dans une même étape, l'ordre d'évaluation est : (a) déplacements, dribbles et écrans, (b) passes. La position utilisée pour une passe est donc la **position d'arrivée** de chaque joueur à cette étape.
+9. Dans une même étape, l'ordre d'évaluation est : (a) déplacements, dribbles et écrans, (b) passe ou tir. La position utilisée pour une passe est donc la **position d'arrivée** de chaque joueur à cette étape.
 10. **Position d'un joueur à l'étape n** = point final de sa dernière action de déplacement, dribble ou écran d'une étape `<= n`, sinon sa position initiale (décision 17 : le poseur reste à l'emplacement de son écran).
 11. **Écran** : le poseur est un joueur, la fin de la courbe indique l'emplacement de l'écran. La cible (défenseur ou coéquipier bénéficiaire) est optionnelle. L'orientation de la barre se règle (règle 41).
 12. Supprimer un joueur supprime toutes les actions qui lui sont liées (avec confirmation s'il y en a).
@@ -145,7 +149,7 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 
 15. La lecture est **dérivée** du `Play` (via `buildTimeline`) et ne le **modifie jamais** : `Player.start` reste intact, la position animée vit uniquement dans l'état de lecture.
 16. Les étapes se jouent dans l'ordre croissant, **sans chevauchement** : l'étape n+1 démarre quand l'étape n est terminée.
-17. Chaque étape comporte deux phases : **phase A** (tous les déplacements, dribbles et écrans de l'étape, en simultané), puis **phase B** (les passes de l'étape). Comme il n'y a qu'un seul porteur à la fois, une étape contient en pratique **au plus une passe** par équipe.
+17. Chaque étape comporte deux phases : **phase A** (tous les déplacements, dribbles et écrans de l'étape, en simultané), puis **phase B** (la passe ou le tir de l'étape). Comme il n'y a qu'un seul porteur à la fois, une étape contient **au plus une action de balle** (une passe ou un tir).
 18. En phase A, un joueur suit **exactement** la courbe dessinée, du premier au dernier point, avec un paramétrage par **longueur d'arc** (pas de vitesse qui varie selon la densité des points).
 19. Les actions d'une même étape sont **synchronisées** : elles démarrent et finissent ensemble. La durée de la phase A est `max(longueur des courbes) / vitesse de base`, bornée par une durée minimale et maximale (valeurs par défaut en section 9).
 20. Un joueur sans action à une étape **reste immobile** à sa dernière position.
@@ -187,6 +191,11 @@ Les initiales **G, SG, F, PF, C** sont celles à afficher dans le cercle du joue
 42. Un **fichier playbook** est un JSON `{ "format": "basket-board-playbook", "schemaVersion": 1, "title", "plays": [...] }` : le titre et **tous** les systèmes du playbook, dans l'ordre des pages, chacun sous sa forme canonique (`toJSON`). Il passe par les mêmes validations que l'import JSON (`fromObject`, règle 36) et se lit **tout ou rien** : un seul système invalide, un titre vide, deux systèmes de même `id` ou une version inconnue refusent tout le fichier, sans rien écrire.
 43. **Importer ne remplace jamais un système existant** (règle 27) : un système de même `id` et même contenu (`contentKey`) est réutilisé sans écriture ; un `id` déjà pris par un contenu différent est ajouté sous un nouvel `id` ; un `id` libre est conservé. Le playbook importé reçoit toujours un nouvel `id` et garde l'ordre du fichier. Réimporter deux fois le même fichier ne duplique donc aucun système (il crée un second playbook).
 44. **Plusieurs fichiers de systèmes** choisis ensemble dans l'onglet Playbooks forment un nouveau playbook, dans l'ordre de sélection ; le titre est demandé (obligatoire, règle 32), l'annuler n'écrit rien. Un fichier playbook donné à « Importer JSON » de l'onglet Systèmes est refusé avec un message qui renvoie à l'onglet Playbooks.
+
+### Règles du tir et des notes d'étape
+
+45. **Tir** : un tir est une action sans tracé (`type: 'shot'`, joueur et étape). Seul le **porteur** de balle au début de l'étape peut tirer (règles 6 et 8, mêmes erreurs `NO_BALL` / `NOT_BALL_HOLDER`). Il se joue en **phase B**, à la position d'arrivée du tireur (règle 9), vers le panier : celui du demi-terrain, le plus proche du tireur sur le terrain complet. Une étape contient **au plus une passe ou un tir** (règle 17). Après un tir **plus personne n'a la balle** : une passe ou un tir ultérieur est incohérent (`NO_BALL`), un déplacement n'est plus un dribble. Pendant la lecture, la balle vole du tireur au panier (0,7 s) et y reste jusqu'à la fin, **centrée sur l'arceau** : le décalage « ballon à la main » (en haut à droite du jeton) s'efface pendant le vol (`Frame.ballOffset` de 1 à 0), sur le plateau comme dans la vidéo. Le tir se dessine par une flèche épaisse et creuse (CLAUDE.md 2) ; il se pose en touchant le tireur avec l'outil Tir.
+46. **Notes d'étape** : `stepNotes` est une liste de `{ step, text }`, triée par étape, une note au plus par étape, texte non vide. Une note n'existe que pour une étape qui **existe** : elle **suit** son étape quand les étapes sont renumérotées (règle 13) et **disparaît** avec elle. Vider le texte efface la note. Contrairement à `notes` (règle 40) elle s'édite : elle compte dans `contentKey` (modification annulable, point « modifié ») ; absente, la clé reste celle d'avant son existence. Elle voyage dans le JSON, le lien de partage, la duplication et le fichier playbook, et disparaît avec « Effacer tout ». **Pendant la lecture**, la note de l'étape en cours s'affiche en bas du terrain, comme un sous-titre (`PlaybackNote`, sans capter le toucher). Un `stepNotes` mal formé rend l'import invalide (règle 36) ; une note d'une étape inexistante est ignorée.
 
 ### Règle de l'orientation d'un écran
 
@@ -301,6 +310,7 @@ basket-board/
 │   │   ├── Icon.tsx           # Icônes au trait de l'interface (SVG, décoratives)
 │   │   ├── PlayerPalette.tsx
 │   │   ├── StepPanel.tsx      # Colonne de droite : étapes (cartes cliquables), notes, incohérences à corriger
+│   │   ├── StepNote.tsx       # Note d'une étape : ajouter, modifier, effacer (règle 46)
 │   │   ├── ScreenHandle.tsx   # Poignée de rotation de la barre de l'écran sélectionné
 │   │   ├── PanelTab.tsx       # Tablette : onglet qui ouvre ou ferme un panneau latéral
 │   │   ├── useMediaQuery.ts   # Requête média suivie ; COMPACT_LAYOUT
@@ -468,7 +478,7 @@ export interface Player {
   label?: string; // texte libre optionnel (ex: prénom)
 }
 
-export type ActionType = 'move' | 'dribble' | 'pass' | 'screen';
+export type ActionType = 'move' | 'dribble' | 'pass' | 'shot' | 'screen';
 
 interface BaseAction {
   id: string;
@@ -492,6 +502,10 @@ export interface PassAction extends BaseAction {
   toPlayerId: string; // receveur
 }
 
+export interface ShotAction extends BaseAction {
+  type: 'shot'; // vers le panier visé : celui du demi-terrain, le plus proche sur le terrain complet
+}
+
 export interface ScreenAction extends BaseAction {
   type: 'screen';
   path: Point[]; // trajet du poseur jusqu'à l'emplacement de l'écran
@@ -499,7 +513,12 @@ export interface ScreenAction extends BaseAction {
   barAngle?: number; // barre tournée, en degrés dans (-90, 90] ; absent = perpendiculaire (règle 41)
 }
 
-export type Action = MoveAction | DribbleAction | PassAction | ScreenAction;
+export type Action = MoveAction | DribbleAction | PassAction | ShotAction | ScreenAction;
+
+export interface StepNote {
+  step: number; // >= 1, une étape qui existe
+  text: string; // non vide
+}
 
 export interface Play {
   schemaVersion: 1;
@@ -510,6 +529,7 @@ export interface Play {
   initialBallHolderId: string | null;
   actions: Action[];
   notes?: string; // explication écrite, lecture seule (règle 40)
+  stepNotes?: StepNote[]; // notes par étape, triées, éditables (règle 46)
   createdAt: string; // ISO 8601
   updatedAt: string;
 }
@@ -536,6 +556,7 @@ classDiagram
         +CourtConfig court
         +string initialBallHolderId
         +string notes
+        +StepNote[] stepNotes
         +addPlayer(player)
         +removePlayer(id)
         +addAction(action)
@@ -581,6 +602,10 @@ classDiagram
         +string toPlayerId
     }
 
+    class ShotAction {
+        +Point basket
+    }
+
     class ScreenAction {
         +Point[] path
         +string targetPlayerId
@@ -604,6 +629,7 @@ classDiagram
     Action <|-- MoveAction
     Action <|-- DribbleAction
     Action <|-- PassAction
+    Action <|-- ShotAction
     Action <|-- ScreenAction
     Action "*" --> "1" Player : acteur
     PassAction "*" --> "1" Player : receveur
@@ -825,6 +851,7 @@ export interface PlaybackOptions {
   minPhaseA: number; // durée mini d'une phase A, en s
   maxPhaseA: number; // durée maxi d'une phase A, en s
   passDuration: number; // durée d'une passe, en s
+  shotDuration: number; // durée du vol d'un tir jusqu'au panier, en s
   pauseBetweenSteps: number; // temps mort entre deux étapes, en s
   screenHold: number; // après un écran : durée mini entre la fin des courbes et l'étape suivante, en s
   easing: boolean; // smoothstep sur chaque courbe, désactivé par défaut
@@ -840,7 +867,7 @@ export interface PlayerSegment {
 }
 
 export interface BallSegment {
-  kind: 'carried' | 'flight';
+  kind: 'carried' | 'flight' | 'shot' | 'loose'; // loose : la balle reste au panier après un tir
   holderId?: string; // si carried
   fromId?: string; // si flight
   toId?: string; // si flight
@@ -870,7 +897,7 @@ export function sample(
 export function cursorAt(tl: Timeline, t: number): { step: number; phase: 'A' | 'B' | 'done'; index: number } | null;
 ```
 
-Valeurs par défaut (`DEFAULT_PLAYBACK_OPTIONS`) : `baseSpeed = 5` m/s, `minPhaseA = 0.8`, `maxPhaseA = 3.0`, `passDuration = 0.5`, `pauseBetweenSteps = 0.25`, `screenHold = 0.9`, `easing = false`. Les longueurs sont mesurées **en mètres** (`court.ts`) et non en coordonnées normalisées : sur le terrain complet (28 x 15), le repère normalisé n'est pas isotrope et la vitesse varierait selon la direction. 5 m/s correspond à peu près aux 0,35 unité normalisée par seconde prévues au départ sur le demi-terrain.
+Valeurs par défaut (`DEFAULT_PLAYBACK_OPTIONS`) : `baseSpeed = 5` m/s, `minPhaseA = 0.8`, `maxPhaseA = 3.0`, `passDuration = 0.5`, `shotDuration = 0.7`, `pauseBetweenSteps = 0.25`, `screenHold = 0.9`, `easing = false`. Les longueurs sont mesurées **en mètres** (`court.ts`) et non en coordonnées normalisées : sur le terrain complet (28 x 15), le repère normalisé n'est pas isotrope et la vitesse varierait selon la direction. 5 m/s correspond à peu près aux 0,35 unité normalisée par seconde prévues au départ sur le demi-terrain.
 
 ```mermaid
 flowchart TD
@@ -1300,6 +1327,7 @@ Réglage d'affichage (`uiStore.stepView` : `'all' | 'none' | n`), absent du mod�
 - `content/tutorial.ts` liste les étapes : un `data-tour` (élément mis en valeur : `palette`, `tools`, `same-step`, `steps`, `playback`, `save`, `library`, `help`), un panneau à ouvrir (tablette) et deux textes. La première étape n'a pas d'élément : bulle centrée « Bienvenue sur Basket Board, l'outil qui vous permet de modéliser vos systèmes ».
 - `Tutorial.tsx` pose un cadre sur l'élément ; son `box-shadow` géant assombrit **légèrement** le reste de la page (opacité 0,5), sans noircir. La bulle (`rendering/bubble.ts`, pur : bas, haut, droite, gauche, sinon centrée) reste dans l'écran et sa pointe vise l'élément. La couche capte les clics : l'ardoise derrière est figée. Clavier : flèches, Échap (passer), Tab reste dans la bulle ; les raccourcis de l'ardoise sont coupés.
 - Premier lancement = `isFirstLaunch` : le stockage ne contient rien d'autre que l'index (un coach qui avait déjà des données ne le voit pas). Pas d'ouverture automatique sur un lien de partage (`#play=`). « Passer » ou « Terminer » écrit `basket-board:tutorial` : il ne revient pas. Le bouton « ? » (en haut à droite de l'en-tête) le relance.
+- **L'étape « Lisez le schéma » est interactive** : le terrain reste éclairé et la barre de lecture répond (le reste de la page est figé par quatre pans autour de la zone), la bulle se pose dans le coin bas gauche du terrain (`dockBubble`) et la note de l'étape passe à droite d'elle. La lecture s'arrête au changement d'étape du tutoriel et à sa fermeture.
 - `startTutorial` met l'ardoise du coach de côté (historique, système ouvert, état « modifié », panneaux) et charge « Exemple Tuto » (`content/tutorialExample.ts`, construit avec le builder des presets) ; `closeTutorial` rétablit tout. Le brouillon automatique ne s'écrit pas pendant le tutoriel.
 - Tests e2e : `playwright.config.ts` pose `basket-board:tutorial` dans le stockage de chaque test ; `tests/e2e/tutorial.spec.ts` repart d'un appareil vierge.
 
@@ -1406,6 +1434,9 @@ npm run format       # Prettier
 
 | 28 | Tutoriel : où s'arrête-t-il, et que montre-t-il ? | **Tranché** : au premier lancement seulement, sur un appareil vierge (ni brouillon, ni système, ni lien de partage) ; ensuite le bouton « ? ». Il montre « Exemple Tuto » (construit en code, hors bibliothèque et hors brouillon) et rétablit l'ardoise du coach, historique compris, à la fermeture |
 | 29 | Export de playbook : quels formats ? | **Tranché** : JSON (le playbook et tous ses systèmes, règle 42) et PDF (une page par étape). Pas de PNG ni de vidéo d'un playbook entier : ce serait des dizaines de fichiers séparés |
+
+| 30 | Tir : action avec ou sans tracé ? où va-t-il ? | **Tranché** : action sans tracé (`shot`), toujours vers le panier ; remplace la passe dans la phase B (une action de balle par étape). Flèche épaisse et creuse. Le code d'erreur `PASS_CONFLICT` est gardé pour « passe ou tir déjà présent » |
+| 31 | Notes par étape : où les stocker ? | **Tranché** : liste `stepNotes` du `Play` (schéma inchangé, version 1, champ absent = sans notes), pas de champ sur les actions : une étape sans note n'a rien à écrire, et la renumérotation (règle 13) se fait au même endroit |
 
 Si une de ces décisions bloque un développement, **demande** au lieu de choisir silencieusement.
 

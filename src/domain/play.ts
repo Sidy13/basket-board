@@ -199,6 +199,24 @@ export function setScreenBarAngle(play: Play, actionId: string, degrees: number)
   return ok({ ...play, actions: play.actions.map((a) => (a.id === actionId ? updated : a)) });
 }
 
+/**
+ * Règle 46 : écrit (ou efface, si le texte est vide) la note d'une étape. L'étape doit exister :
+ * une étape sans action disparaît à la normalisation, sa note avec elle.
+ */
+export function setStepNote(play: Play, step: number, text: string): Result<Play> {
+  if (!isValidStep(step) || !play.actions.some((a) => a.step === step)) return fail('INVALID_STEP');
+  const clean = text.trim();
+  const current = play.stepNotes?.find((n) => n.step === step)?.text ?? '';
+  if (clean === current) return ok(play);
+  const others = (play.stepNotes ?? []).filter((n) => n.step !== step);
+  const notes = (clean ? [...others, { step, text: clean }] : others).sort(
+    (a, b) => a.step - b.step,
+  );
+  const { stepNotes, ...rest } = play;
+  void stepNotes;
+  return ok({ ...rest, ...(notes.length > 0 ? { stepNotes: notes } : {}) });
+}
+
 export function changePosition(play: Play, playerId: string, position: Position): Result<Play> {
   const player = play.players.find((p) => p.id === playerId);
   if (!player) return fail('UNKNOWN_PLAYER');
@@ -249,8 +267,9 @@ export function removePlayer(play: Play, playerId: string): Result<Play> {
 
 export function clearBoard(play: Play): Play {
   // Les notes expliquent le schéma effacé : elles partent avec lui.
-  const { notes, ...rest } = play;
+  const { notes, stepNotes, ...rest } = play;
   void notes;
+  void stepNotes;
   return { ...rest, players: [], actions: [], initialBallHolderId: null };
 }
 
@@ -277,7 +296,7 @@ export function countClampedOnHalf(play: Play): number {
   let n = 0;
   for (const p of play.players) if (fullToHalf(p.start).clamped) n++;
   for (const a of play.actions) {
-    if (a.type !== 'pass' && a.path.some((pt) => fullToHalf(pt).clamped)) n++;
+    if (isPathAction(a) && a.path.some((pt) => fullToHalf(pt).clamped)) n++;
   }
   return n;
 }
@@ -289,6 +308,6 @@ export function setCourtType(play: Play, type: CourtType): Play {
     ...play,
     court: { ...play.court, type },
     players: play.players.map((p) => ({ ...p, start: convert(p.start) })),
-    actions: play.actions.map((a) => (a.type === 'pass' ? a : { ...a, path: a.path.map(convert) })),
+    actions: play.actions.map((a) => (isPathAction(a) ? { ...a, path: a.path.map(convert) } : a)),
   };
 }

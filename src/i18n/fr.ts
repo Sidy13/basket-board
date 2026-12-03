@@ -18,6 +18,7 @@ export const fr = {
   'tool.move': 'Déplacement',
   'tool.pass': 'Passe',
   'tool.screen': 'Écran',
+  'tool.shot': 'Tir',
   'stepMode.same': 'Même étape',
   'stepMode.sameHint':
     "Les prochains tracés rejoignent l'étape de la dernière action (déplacements simultanés).",
@@ -25,6 +26,7 @@ export const fr = {
   'action.dribble': 'Dribble',
   'action.pass': 'Passe',
   'action.screen': 'Écran',
+  'action.shot': 'Tir',
   'action.step': 'Étape',
   'action.delete': "Supprimer l'action",
   'action.badge': 'Étape {step}',
@@ -75,9 +77,11 @@ export const fr = {
   'issue.NO_BALL': "Étape {step} : {action} de {player} alors que personne n'a la balle.",
   'issue.NOT_BALL_HOLDER': "Étape {step} : {action} de {player}, qui n'a pas la balle.",
   'issue.INVALID_RECEIVER': 'Étape {step} : le receveur de la passe est invalide.',
-  'issue.PASS_CONFLICT': 'Étape {step} : une seule passe par étape.',
+  'issue.PASS_CONFLICT': 'Étape {step} : une seule passe ou un seul tir par étape.',
   'info.stepBumped': "Ce joueur a déjà une courbe à l'étape {from} : action placée à l'étape {to}.",
-  'info.passBumped': "Il y a déjà une passe à l'étape {from} : passe placée à l'étape {to}.",
+  'info.passBumped':
+    "Il y a déjà une passe ou un tir à l'étape {from} : passe placée à l'étape {to}.",
+  'info.shotBumped': "Il y a déjà une passe ou un tir à l'étape {from} : tir placé à l'étape {to}.",
   'info.pickReceiver': 'Touche le receveur de la passe.',
   'info.possessionBroken':
     '{count} action(s) de balle deviennent incohérentes : voir « À corriger ».',
@@ -109,9 +113,9 @@ export const fr = {
   'error.INVALID_PATH': 'Le tracé doit rester sur le terrain.',
   'error.STEP_CONFLICT': 'Ce joueur a déjà une courbe à cette étape.',
   'error.NO_BALL': "Personne n'a la balle : sélectionne un attaquant puis « Donner la balle ».",
-  'error.NOT_BALL_HOLDER': 'Seul le porteur de balle peut passer à cette étape.',
+  'error.NOT_BALL_HOLDER': 'Seul le porteur de balle peut passer ou tirer à cette étape.',
   'error.INVALID_RECEIVER': 'La passe doit aller à un autre joueur de la même équipe.',
-  'error.PASS_CONFLICT': 'Il y a déjà une passe à cette étape.',
+  'error.PASS_CONFLICT': 'Il y a déjà une passe ou un tir à cette étape.',
   'error.NOT_OFFENSE': 'Seul un attaquant peut avoir la balle au départ.',
   'error.INVALID_TARGET': "La cible de l'écran doit être un autre joueur.",
   'board.aria': 'Terrain de basket',
@@ -173,6 +177,7 @@ export const fr = {
   'legend.screen': '{player} : écran',
   'legend.screenOn': '{player} : écran sur {target}',
   'legend.pass': 'Passe {from} → {to}',
+  'legend.shot': '{player} : tir',
   'legend.defense': '{position} (déf.)',
   'video.optionsTitle': 'Exporter la vidéo',
   'video.optionsMessage':
@@ -307,16 +312,16 @@ export const fr = {
     'Glissez un poste sur le terrain, ou touchez un poste puis le terrain. Placez votre équipe, puis l’équipe adverse.',
   'tour.tools.title': '2. Dessinez les actions',
   'tour.tools.text':
-    'Choisissez un outil, puis tracez à main levée depuis un joueur : un déplacement, une passe ou un écran. Si le porteur de balle se déplace, c’est un dribble.',
+    'Choisissez un outil, puis tracez à main levée depuis un joueur : un déplacement, une passe ou un écran. Pour un tir, touchez le tireur : la flèche épaisse part vers le panier. Si le porteur de balle se déplace, c’est un dribble.',
   'tour.sameStep.title': '3. Numérotez l’ordre',
   'tour.sameStep.text':
     'Chaque tracé reçoit un numéro d’étape : l’ordre d’exécution. Activez « Même étape » pour que plusieurs actions se jouent en même temps.',
   'tour.steps.title': 'Vos étapes',
   'tour.steps.text':
-    'Retrouvez ici les étapes du système. Touchez une étape pour n’afficher qu’elle, ou une action pour la modifier.',
+    'Retrouvez ici les étapes du système. Touchez une étape pour n’afficher qu’elle, ou une action pour la modifier. Chaque étape a sa note : « Ajouter une note » pour expliquer ce qu’elle montre.',
   'tour.playback.title': '4. Lisez le schéma',
   'tour.playback.text':
-    'Lancez la lecture : les joueurs et la balle se déplacent en suivant vos tracés, étape par étape.',
+    'Touchez « Lecture » : les joueurs et la balle suivent vos tracés, étape par étape, et la note de chaque étape s’affiche. Essayez, puis passez à la suite.',
   'tour.save.title': '5. Enregistrez',
   'tour.save.text': 'Cliquer ici pour enregistrer vos systèmes.',
   'tour.library.title': 'Votre bibliothèque',
@@ -357,6 +362,13 @@ export const fr = {
     '« Importer JSON » accepte un fichier de playbook, ou plusieurs fichiers de systèmes à la fois : ils forment ensemble un nouveau playbook.',
   'playbook.jsonHelp.safe':
     'Rien n’est jamais écrasé : un système déjà présent est réutilisé, et un système différent qui porte le même identifiant est ajouté à côté.',
+  'stepNote.add': 'Ajouter une note',
+  'stepNote.label': 'Note de l’étape {step}',
+  'stepNote.placeholder': 'Ex : le 4 se démarque, le 5 écarte…',
+  'stepNote.hint':
+    'Entrée à la ligne. Ctrl + Entrée ou toucher à côté pour valider, Échap pour annuler.',
+  'stepNote.edit': 'Modifier la note de l’étape {step}',
+  'print.stepNote': 'Note de l’étape',
 } as const;
 
 export type MessageKey = keyof typeof fr;

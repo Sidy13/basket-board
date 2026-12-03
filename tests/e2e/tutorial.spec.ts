@@ -165,3 +165,37 @@ test('le tutoriel montre « Exemple Tuto », puis rend l’ardoise du coach inta
     'Exemple Tuto',
   );
 });
+
+test('pendant le tutoriel on peut lancer la lecture de l’exemple, avec ses notes', async ({
+  page,
+}) => {
+  await page.goto('/');
+  // Avancer jusqu'à l'étape « Lisez le schéma ».
+  while ((await bubble(page).getAttribute('data-tour-step')) !== 'playback') {
+    await page.keyboard.press('ArrowRight');
+  }
+  await page.waitForTimeout(400);
+  await expect(bubble(page)).toContainText('Essayez');
+  // Le reste de la page est figé : le bouton Bibliothèque ne répond pas.
+  const lib = await center(page, '[data-tour="library"]');
+  await page.mouse.click(lib.x, lib.y);
+  await expect(page.getByRole('dialog', { name: 'Bibliothèque' })).toHaveCount(0);
+  // La bulle ne cache pas la barre de lecture, et reste dans l'écran.
+  const box = (await bubble(page).boundingBox())!;
+  const bar = (await page.locator('[data-tour="playback"]').boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+  await page.screenshot({ path: 'test-results/tutorial-playback.png' });
+
+  // La lecture démarre, avec la note de l'étape.
+  await page.getByRole('button', { name: 'Lecture', exact: true }).click();
+  await expect(page.locator('[data-playback-note]')).toContainText('Le meneur dribble');
+  await expect(page.locator('[data-playback-note]')).toContainText('Le pivot pose un écran', {
+    timeout: 10000,
+  });
+  await page.screenshot({ path: 'test-results/tutorial-playback-running.png' });
+
+  // Passer à l'étape suivante arrête la lecture.
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('[data-playback-ball]')).toHaveCount(0);
+  await expect(page.locator('[data-playback-note]')).toHaveCount(0);
+});

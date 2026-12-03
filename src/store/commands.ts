@@ -2,7 +2,7 @@
 import { countClampedOnHalf, linkedActions } from '../domain/play';
 import { holderAtStart, possessionIssues } from '../domain/possession';
 import { lastPosition } from '../domain/positions';
-import { defaultStep, hasPassAt, resolveStep } from '../domain/steps';
+import { defaultStep, hasBallActionAt, resolveStep } from '../domain/steps';
 import { selectionStep, toggleSelection } from '../domain/selection';
 import {
   clampStepView,
@@ -59,13 +59,13 @@ function stepFor(play: Play, playerId: string, type: ActionType) {
 }
 
 /**
- * Le joueur peut-il passer à l'étape que recevrait la nouvelle passe (règle 8) ?
+ * Le joueur peut-il passer ou tirer à l'étape que recevrait la nouvelle action (règles 8 et 45) ?
  * Sert à refuser le geste dès l'appui sur le joueur.
  */
-export function ballActionError(type: 'pass', playerId: string): DomainError | null {
+export function ballActionError(type: 'pass' | 'shot', playerId: string): DomainError | null {
   const { play } = usePlayStore.getState();
   const view = currentStepView(play);
-  if (typeof view === 'number' && hasPassAt(play, view)) return 'PASS_CONFLICT';
+  if (typeof view === 'number' && hasBallActionAt(play, view)) return 'PASS_CONFLICT';
   const holder = holderAtStart(play, stepFor(play, playerId, type).step);
   if (holder === null) return 'NO_BALL';
   return holder === playerId ? null : 'NOT_BALL_HOLDER';
@@ -77,7 +77,12 @@ function commitAction(action: Action, desired: number): void {
   if (!report(usePlayStore.getState().addAction(action))) return;
   ui.selectAction(action.id);
   if (action.step !== desired) {
-    const key = action.type === 'pass' ? 'info.passBumped' : 'info.stepBumped';
+    const key =
+      action.type === 'pass'
+        ? 'info.passBumped'
+        : action.type === 'shot'
+          ? 'info.shotBumped'
+          : 'info.stepBumped';
     ui.notify(key, { from: desired, to: action.step }, 'info');
   }
 }
@@ -109,6 +114,13 @@ export function commitPass(fromId: string, toId: string): void {
   const { play } = usePlayStore.getState();
   const { desired, step } = stepFor(play, fromId, 'pass');
   commitAction({ id: newId(), type: 'pass', playerId: fromId, toPlayerId: toId, step }, desired);
+}
+
+/** Enregistre un tir du joueur vers le panier (règle 45). Le domaine vérifie qu'il a la balle. */
+export function commitShot(playerId: string): void {
+  const { play } = usePlayStore.getState();
+  const { desired, step } = stepFor(play, playerId, 'shot');
+  commitAction({ id: newId(), type: 'shot', playerId, step }, desired);
 }
 
 /**

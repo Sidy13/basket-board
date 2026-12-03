@@ -11,6 +11,7 @@ import {
   type Play,
   type Player,
   type Point,
+  type StepNote,
 } from './types';
 
 export const SCHEMA_VERSION = 1;
@@ -60,6 +61,8 @@ function parseAction(v: unknown): Action | null {
     }
     case 'pass':
       return isString(v.toPlayerId) ? { ...base, type: 'pass', toPlayerId: v.toPlayerId } : null;
+    case 'shot':
+      return { ...base, type: 'shot' };
     case 'screen': {
       const path = parsePath(v.path);
       if (!path || (v.targetPlayerId !== undefined && !isString(v.targetPlayerId))) return null;
@@ -78,6 +81,18 @@ function parseAction(v: unknown): Action | null {
   }
 }
 
+/** Notes d'étape : entiers >= 1 uniques et textes non vides ; sinon l'ardoise est invalide. */
+function parseStepNotes(v: unknown): StepNote[] | null {
+  if (!Array.isArray(v)) return null;
+  const notes: StepNote[] = [];
+  for (const item of v) {
+    if (!isRecord(item) || typeof item.step !== 'number' || !isString(item.text)) return null;
+    if (!Number.isInteger(item.step) || item.step < 1 || !item.text.trim()) return null;
+    notes.push({ step: item.step, text: item.text });
+  }
+  return new Set(notes.map((n) => n.step)).size === notes.length ? notes : null;
+}
+
 function parsePlay(raw: Raw): Play | null {
   const court = raw.court;
   if (!isRecord(court) || court.standard !== 'FIBA') return null;
@@ -88,6 +103,8 @@ function parsePlay(raw: Raw): Play | null {
   if (raw.initialBallHolderId !== null && !isString(raw.initialBallHolderId)) return null;
   if (!Array.isArray(raw.players) || !Array.isArray(raw.actions)) return null;
   if (raw.notes !== undefined && !isString(raw.notes)) return null;
+  const stepNotes = raw.stepNotes === undefined ? [] : parseStepNotes(raw.stepNotes);
+  if (!stepNotes) return null;
   const players = raw.players.map(parsePlayer);
   const actions = raw.actions.map(parseAction);
   if (!players.every((p): p is Player => p !== null)) return null;
@@ -111,6 +128,10 @@ function parsePlay(raw: Raw): Play | null {
     initialBallHolderId: raw.initialBallHolderId,
     actions,
     ...(isString(raw.notes) && raw.notes ? { notes: raw.notes } : {}),
+    // Une note d'une étape qui n'existe pas est ignorée (forme canonique).
+    ...(stepNotes.some((n) => actions.some((a) => a.step === n.step))
+      ? { stepNotes: stepNotes.filter((n) => actions.some((a) => a.step === n.step)) }
+      : {}),
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };
@@ -128,6 +149,8 @@ function canonicalAction(a: Action): Action {
       return { ...base, type: a.type, path: a.path.map(canonicalPoint) };
     case 'pass':
       return { ...base, type: 'pass', toPlayerId: a.toPlayerId };
+    case 'shot':
+      return { ...base, type: 'shot' };
     case 'screen':
       return {
         ...base,
@@ -140,6 +163,7 @@ function canonicalAction(a: Action): Action {
 }
 
 const canonicalPoint = (p: Point): Point => ({ x: p.x, y: p.y });
+const canonicalStepNote = (n: StepNote): StepNote => ({ step: n.step, text: n.text });
 
 function canonicalPlayer(p: Player): Player {
   return {
@@ -161,6 +185,9 @@ export function canonical(play: Play): Play {
     initialBallHolderId: play.initialBallHolderId,
     actions: play.actions.map(canonicalAction),
     ...(play.notes ? { notes: play.notes } : {}),
+    ...(play.stepNotes?.length
+      ? { stepNotes: [...play.stepNotes].sort((a, b) => a.step - b.step).map(canonicalStepNote) }
+      : {}),
     createdAt: play.createdAt,
     updatedAt: play.updatedAt,
   };
@@ -216,5 +243,9 @@ export function fromJSON(json: string): ParseResult {
  */
 export function contentKey(play: Play): string {
   const c = canonical(play);
-  return JSON.stringify([c.court, c.players, c.initialBallHolderId, c.actions]);
+  // Les notes d'étape s'éditent : elles comptent comme modification (règle 46). Absentes, la
+  // clé reste celle d'avant leur existence (les ardoises déjà enregistrées ne deviennent pas « modifiées »).
+  const key: unknown[] = [c.court, c.players, c.initialBallHolderId, c.actions];
+  if (c.stepNotes) key.push(c.stepNotes);
+  return JSON.stringify(key);
 }

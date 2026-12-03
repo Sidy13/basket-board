@@ -1,9 +1,9 @@
 // Lecture animée : timeline dérivée du Play (CLAUDE.md 8.7, règles 15 à 24).
 // buildTimeline la calcule une fois, sample(timeline, play, t) en lit les positions sans effet de bord.
 import { cumulativeLengths, pointAtLength } from './arcLength';
-import { normalizedToMeters } from './court';
+import { basketPoint, normalizedToMeters } from './court';
 import { holderAt, possessionIssues, type PossessionIssue } from './possession';
-import { isMovingAction } from './positions';
+import { isMovingAction, shotEndpoints } from './positions';
 import { stepGroups } from './steps';
 import type { Play, Point } from './types';
 
@@ -16,6 +16,8 @@ export interface PlaybackOptions {
   maxPhaseA: number;
   /** Durée d'une passe, en s. */
   passDuration: number;
+  /** Durée du vol d'un tir jusqu'au panier, en s. */
+  shotDuration: number;
   /** Temps mort entre deux étapes, en s. */
   pauseBetweenSteps: number;
   /** Après un écran : durée minimale entre la fin des courbes et l'étape suivante, en s. */
@@ -29,6 +31,7 @@ export const DEFAULT_PLAYBACK_OPTIONS: PlaybackOptions = {
   minPhaseA: 0.8,
   maxPhaseA: 3,
   passDuration: 0.5,
+  shotDuration: 0.7,
   pauseBetweenSteps: 0.25,
   screenHold: 0.9,
   easing: false,
@@ -47,10 +50,13 @@ export interface PlayerSegment {
 }
 
 export interface BallSegment {
-  kind: 'carried' | 'flight';
+  /** carried : portée ; flight : passe ; shot : tir en vol ; loose : au panier après un tir. */
+  kind: 'carried' | 'flight' | 'shot' | 'loose';
   holderId?: string;
   fromId?: string;
   toId?: string;
+  /** Panier visé (tir) ou point où la balle reste (après un tir), coordonnées normalisées. */
+  to?: Point;
   tStart: number;
   tEnd: number;
 }
@@ -93,6 +99,8 @@ export function buildTimeline(
   const stepBounds: StepBounds[] = [];
   let holder = holderAt(play, 0);
   let carriedStart = 0;
+  /** Après un tir : où la balle reste jusqu'à la fin. */
+  let looseAt: Point | null = null;
   let t = 0;
   /** Temps mort avant l'étape suivante : allongé après un écran, dont la barre doit se lire. */
   let pause = opts.pauseBetweenSteps;
@@ -124,21 +132,31 @@ export function buildTimeline(
       });
     }
 
-    // Phase B (règles 17 et 21) : la passe de l'étape (au plus une, règle 17), après la phase A.
+    // Phase B (règles 17, 21 et 45) : la passe ou le tir de l'étape (un seul), après la phase A.
     let tEnd = phaseAEnd;
-    const pass = group.actions.find((a) => a.type === 'pass');
-    if (pass && pass.type === 'pass') {
+    const ballAction = group.actions.find((a) => a.type === 'pass' || a.type === 'shot');
+    if (ballAction?.type === 'pass') {
       tEnd = phaseAEnd + opts.passDuration;
       if (holder)
         ball.push({ kind: 'carried', holderId: holder, tStart: carriedStart, tEnd: phaseAEnd });
       ball.push({
         kind: 'flight',
-        fromId: pass.playerId,
-        toId: pass.toPlayerId,
+        fromId: ballAction.playerId,
+        toId: ballAction.toPlayerId,
         tStart: phaseAEnd,
         tEnd,
       });
-      holder = pass.toPlayerId;
+      holder = ballAction.toPlayerId;
+      carriedStart = tEnd;
+    } else if (ballAction?.type === 'shot') {
+      tEnd = phaseAEnd + opts.shotDuration;
+      const to =
+        shotEndpoints(play, ballAction)?.to ?? basketPoint(play.court.type, { x: 0.5, y: 0.5 });
+      if (holder)
+        ball.push({ kind: 'carried', holderId: holder, tStart: carriedStart, tEnd: phaseAEnd });
+      ball.push({ kind: 'shot', fromId: ballAction.playerId, to, tStart: phaseAEnd, tEnd });
+      holder = null;
+      looseAt = to;
       carriedStart = tEnd;
     }
     pause = group.actions.some((a) => a.type === 'screen')
@@ -149,6 +167,7 @@ export function buildTimeline(
   }
 
   if (holder) ball.push({ kind: 'carried', holderId: holder, tStart: carriedStart, tEnd: t });
+  else if (looseAt) ball.push({ kind: 'loose', to: looseAt, tStart: carriedStart, tEnd: t });
   return { duration: t, stepBounds, players, ball, easing: opts.easing, issue };
 }
 
@@ -181,6 +200,11 @@ export interface Frame {
   ball: Point | null;
   /** Porteur à cet instant (null pendant une passe ou sans balle). */
   holderId: string | null;
+  /**
+   * Part du décalage « ballon à la main du joueur » à appliquer : 1 en main ou en passe, 0 une
+   * fois au panier (la balle est alors centrée sur l'arceau), décroissante pendant le tir.
+   */
+  ballOffset: number;
 }
 
 /** Positions des joueurs et de la balle à l'instant t. Pure : même t, même résultat. */
@@ -192,20 +216,29 @@ export function sample(tl: Timeline, play: Play, t: number): Frame {
   }
   // Règle 21 : la balle suit le porteur, ou vole en ligne droite pendant une passe.
   const seg = tl.ball.find((b) => time < b.tEnd) ?? tl.ball[tl.ball.length - 1];
-  if (!seg) return { players, ball: null, holderId: null };
+  if (!seg) return { players, ball: null, holderId: null, ballOffset: 1 };
   if (seg.kind === 'carried') {
     const at = seg.holderId ? players[seg.holderId] : undefined;
-    return { players, ball: at ?? null, holderId: at ? (seg.holderId ?? null) : null };
+    return {
+      players,
+      ball: at ?? null,
+      holderId: at ? (seg.holderId ?? null) : null,
+      ballOffset: 1,
+    };
   }
+  // Règle 45 : après un tir la balle est au panier, centrée sur l'arceau.
+  if (seg.kind === 'loose') return { players, ball: seg.to ?? null, holderId: null, ballOffset: 0 };
   const from = seg.fromId ? players[seg.fromId] : undefined;
-  const to = seg.toId ? players[seg.toId] : undefined;
-  if (!from || !to) return { players, ball: null, holderId: null };
+  const to = seg.kind === 'shot' ? seg.to : seg.toId ? players[seg.toId] : undefined;
+  if (!from || !to) return { players, ball: null, holderId: null, ballOffset: 1 };
   const span = seg.tEnd - seg.tStart;
   const u = span > 0 ? clamp((time - seg.tStart) / span, 0, 1) : 1;
   return {
     players,
     ball: { x: from.x + (to.x - from.x) * u, y: from.y + (to.y - from.y) * u },
     holderId: null,
+    // Le tir quitte la main du tireur et arrive centré sur le panier.
+    ballOffset: seg.kind === 'shot' ? 1 - u : 1,
   };
 }
 

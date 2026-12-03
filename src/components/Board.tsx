@@ -22,6 +22,7 @@ import { processStroke } from '../rendering/stroke';
 import {
   ballActionError,
   commitPass,
+  commitShot,
   commitPath,
   drawingAnchor,
   pickAction,
@@ -35,7 +36,7 @@ import { useStrokeStore } from '../store/strokeStore';
 import { isPathTool, useUiStore, type PathTool } from '../store/uiStore';
 import { t } from '../i18n';
 import { ActionPath } from './ActionPath';
-import { Ball } from './Ball';
+import { Ball, BALL_OFFSET } from './Ball';
 import { Court } from './Court';
 import { GhostToken } from './GhostToken';
 import { PlayerToken } from './PlayerToken';
@@ -228,7 +229,9 @@ export function Board() {
       if (ballEl) {
         if (frame.ball) {
           const m = toMeters(frame.ball, courtType);
-          ballEl.setAttribute('transform', `translate(${m.x} ${m.y})`);
+          // Le ballon porte son décalage « à la main » : on le retire à mesure qu'il arrive au panier.
+          const away = (1 - frame.ballOffset) * BALL_OFFSET;
+          ballEl.setAttribute('transform', `translate(${m.x - away} ${m.y + away})`);
           ballEl.style.display = '';
         } else ballEl.style.display = 'none';
       }
@@ -303,6 +306,13 @@ export function Board() {
   /** Appui sur un jeton ou un fantôme avec un outil autre que Sélection. */
   const onToolStart = (e: PointerEvent<SVGElement>, playerId: string) => {
     const ui = useUiStore.getState();
+    if (ui.tool === 'shot') {
+      // Un tir n'a pas de tracé : toucher le tireur suffit.
+      const error = ballActionError('shot', playerId);
+      if (error) ui.notify(`error.${error}`);
+      else commitShot(playerId);
+      return;
+    }
     if (ui.tool === 'pass') {
       startPass(e, playerId);
       return;

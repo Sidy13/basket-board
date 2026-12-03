@@ -164,3 +164,39 @@ export const CROSS_HALF = 0.4;
 export function crossPath(half = CROSS_HALF): string {
   return `M ${-half} ${-half} L ${half} ${half} M ${-half} ${half} L ${half} ${-half}`;
 }
+
+/** Cotes de la flèche de tir : épaisse et creuse, pour ne pas la confondre avec un déplacement. */
+export interface ShotArrowSize {
+  /** Demi-largeur de la tige. */
+  shaft: number;
+  /** Demi-largeur de la pointe. */
+  head: number;
+  /** Longueur de la pointe. */
+  headLength: number;
+}
+
+export const SHOT_ARROW: ShotArrowSize = { shaft: 0.17, head: 0.46, headLength: 0.85 };
+
+/**
+ * Flèche de tir de `from` à `to` : contour fermé d'une flèche épaisse, à dessiner au trait et sans
+ * remplissage (CLAUDE.md 2). Renvoie null si le segment est trop court pour la porter.
+ */
+export function shotArrow(from: Point, to: Point, size: ShotArrowSize = SHOT_ARROW): string | null {
+  const len = dist(from, to);
+  if (len < 0.25) return null;
+  const u = unit(from, to);
+  const n = { x: -u.y, y: u.x };
+  const headLength = Math.min(size.headLength, len * 0.6);
+  const neck = { x: to.x - u.x * headLength, y: to.y - u.y * headLength };
+  const at = (p: Point, side: number): Point => ({ x: p.x + n.x * side, y: p.y + n.y * side });
+  const outline = [
+    at(from, size.shaft),
+    at(neck, size.shaft),
+    at(neck, size.head),
+    to,
+    at(neck, -size.head),
+    at(neck, -size.shaft),
+    at(from, -size.shaft),
+  ];
+  return `${toSvgPath(outline)} Z`;
+}

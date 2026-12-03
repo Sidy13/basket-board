@@ -13,7 +13,7 @@ import { validatePlay } from '../../src/domain/rules';
 import { fromJSON, toJSON } from '../../src/domain/serialization';
 import { buildTimeline, DEFAULT_PLAYBACK_OPTIONS } from '../../src/domain/timeline';
 import { normalizedToMeters } from '../../src/domain/court';
-import type { Play, Point, Position } from '../../src/domain/types';
+import { isPathAction, type Play, type Point, type Position } from '../../src/domain/types';
 import { dist } from '../../src/rendering/geometry';
 import { COURT_METERS } from '../../src/domain/court';
 import { NOW } from './fixtures';
@@ -139,10 +139,10 @@ describe.each(PRESET_PLAYBOOKS)('Playbook prêt à l’emploi « $title »', (pr
               `${p.title}, passe étape ${a.step} près de ${pl.id}`,
             ).toBeGreaterThanOrEqual(CLEARANCE);
           }
-        } else {
+        } else if (a.type !== 'shot') {
           const path = a.path.map(meters);
           const movers = new Set(
-            p.actions.filter((x) => x.step === a.step && x.type !== 'pass').map((x) => x.playerId),
+            p.actions.filter((x) => x.step === a.step && isPathAction(x)).map((x) => x.playerId),
           );
           for (const pl of p.players) {
             if (movers.has(pl.id)) continue;

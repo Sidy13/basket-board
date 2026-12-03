@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import { printPages } from '../domain/printPages';
+import { stepNote } from '../domain/steps';
 import { usePrintStore } from '../store/printStore';
 import { useUiStore } from '../store/uiStore';
 import { t } from '../i18n';
@@ -38,10 +39,11 @@ export function PrintView() {
       {printPages(job.plays).map(({ play, step, stepCount, systemIndex }, i, pages) => {
         const first = i === 0 || pages[i - 1]!.systemIndex !== systemIndex;
         const notes = first ? play.notes : undefined;
+        const note = step === null ? null : stepNote(play, step);
         return (
           <section
             key={`${play.id}:${step}`}
-            className={`print-page ${notes ? 'print-with-notes' : ''}`}
+            className={`print-page ${notes || note ? 'print-with-notes' : ''}`}
             data-print-page={play.id}
             data-print-step={step ?? 0}
           >
@@ -60,6 +62,12 @@ export function PrintView() {
               <StaticBoard play={play} step={step} tokenStyle={tokenStyle} />
             </div>
             <StepLegend play={{ ...play, actions: play.actions.filter((a) => a.step === step) }} />
+            {note && (
+              <>
+                <h3>{t('print.stepNote')}</h3>
+                <p className="print-notes">{note}</p>
+              </>
+            )}
             {notes && (
               <>
                 <h3>{t('print.notes')}</h3>

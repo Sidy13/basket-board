@@ -12,7 +12,7 @@ export interface PaletteItem {
 }
 
 /** Pas d'outil Dribble : un déplacement du porteur devient un dribble (règle 7, décision 19). */
-export type Tool = 'select' | 'move' | 'pass' | 'screen';
+export type Tool = 'select' | 'move' | 'pass' | 'shot' | 'screen';
 export type PathTool = 'move' | 'screen';
 
 export const isPathTool = (tool: Tool): tool is PathTool => tool === 'move' || tool === 'screen';

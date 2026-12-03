@@ -17,6 +17,8 @@ function describe(a: Action, playerOf: Map<string, Player>): string {
       return t('legend.dribble', { player });
     case 'pass':
       return t('legend.pass', { from: player, to: who(playerOf.get(a.toPlayerId)) });
+    case 'shot':
+      return t('legend.shot', { player });
     case 'screen':
       return a.targetPlayerId
         ? t('legend.screenOn', { player, target: who(playerOf.get(a.targetPlayerId)) })

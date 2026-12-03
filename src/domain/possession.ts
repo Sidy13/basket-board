@@ -1,7 +1,7 @@
-// Possession de la balle (règles 6 à 9, 17 et 24).
-// La chaîne part du porteur initial et applique les passes étape par étape. Dans une étape,
-// les dribbles (phase A) sont jugés avec le porteur du début de l'étape, puis la passe (phase B)
-// change le porteur. Les incohérences sont listées, jamais ignorées.
+// Possession de la balle (règles 6 à 9, 17, 24 et 45).
+// La chaîne part du porteur initial et applique les passes et les tirs étape par étape. Dans une
+// étape, les dribbles (phase A) sont jugés avec le porteur du début de l'étape, puis la passe ou
+// le tir (phase B) change le porteur : le receveur d'une passe, personne après un tir. Les incohérences sont listées, jamais ignorées.
 import type { DomainError, Play } from './types';
 
 export type PossessionError = Extract<
@@ -41,15 +41,21 @@ function walk(play: Play, untilStep: number): Walk {
       const error = holderError(a.playerId);
       if (error) issues.push({ actionId: a.id, step, error });
     }
-    // Phase B : une seule passe par étape (règle 17), émise par le porteur (règle 8).
-    let passSeen = false;
+    // Phase B : une seule passe ou un seul tir par étape (règle 17), par le porteur (règles 8 et 45).
+    let ballActionSeen = false;
     for (const a of atStep) {
-      if (a.type !== 'pass') continue;
-      if (passSeen) {
+      if (a.type !== 'pass' && a.type !== 'shot') continue;
+      if (ballActionSeen) {
         issues.push({ actionId: a.id, step, error: 'PASS_CONFLICT' });
         continue;
       }
-      passSeen = true;
+      ballActionSeen = true;
+      if (a.type === 'shot') {
+        const error = holderError(a.playerId);
+        if (error) issues.push({ actionId: a.id, step, error });
+        else holder = null; // le ballon est parti vers le panier
+        continue;
+      }
       const receiverTeam = teamOf.get(a.toPlayerId);
       const error =
         holderError(a.playerId) ??

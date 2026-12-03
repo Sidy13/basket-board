@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { addAction, addPlayer, removeActions, setActionsStep } from '../../src/domain/play';
 import { toggleSelection } from '../../src/domain/selection';
-import type { Action, Play, Point, Result } from '../../src/domain/types';
+import {
+  isPathAction,
+  type Action,
+  type Play,
+  type Point,
+  type Result,
+} from '../../src/domain/types';
 import { emptyPlay, player } from './fixtures';
 
 const unwrap = (r: Result<Play>): Play => {
@@ -38,7 +44,7 @@ describe('Plusieurs actions d’une même étape', () => {
     expect(steps(play)).toEqual({ f2: 1, g3: 2, g1: 3, sg1: 3 });
     // Les courbes restent raccrochées (règle 10).
     const g1 = play.actions.find((a) => a.id === 'g1')!;
-    expect(g1.type !== 'pass' && g1.path[0]).toEqual(P(0.4, 0.5));
+    expect(isPathAction(g1) && g1.path[0]).toEqual(P(0.4, 0.5));
   });
 
   it('refuse tout le groupe si une seule est en conflit (règle 5), rien ne bouge', () => {

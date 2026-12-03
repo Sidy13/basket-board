@@ -12,6 +12,7 @@ import { ExportProgress } from './ExportProgress';
 import { LibraryPanel } from './LibraryPanel';
 import { PanelTab } from './PanelTab';
 import { PlaybackControls } from './PlaybackControls';
+import { PlaybackNote } from './PlaybackNote';
 import { PlayerPalette } from './PlayerPalette';
 import { PrintView } from './PrintView';
 import { SelectionPanel } from './SelectionPanel';
@@ -93,9 +94,10 @@ export function App() {
           <hr className={styles.sep} />
           <SelectionPanel />
         </aside>
-        <div className={styles.boardCol}>
+        <div className={styles.boardCol} data-tour="board">
           <div className={styles.boardWrap}>
             <Board />
+            <PlaybackNote />
             {tabs && <PanelTab panel="players" />}
             {tabs && <PanelTab panel="steps" />}
           </div>

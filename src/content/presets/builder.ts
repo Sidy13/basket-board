@@ -2,7 +2,13 @@
 // Tout passe par les opérations du domaine (addPlayer, addAction, setBallHolder) : un système
 // construit ici respecte donc les mêmes règles qu'un système dessiné à la main (section 4).
 import { COURT_METERS } from '../../domain/court';
-import { addAction, addPlayer, createEmptyPlay, setBallHolder } from '../../domain/play';
+import {
+  addAction,
+  addPlayer,
+  createEmptyPlay,
+  setBallHolder,
+  setStepNote,
+} from '../../domain/play';
 import type { Action, Play, Point, Position, Result, TeamId } from '../../domain/types';
 import { smooth } from '../../rendering/stroke';
 
@@ -25,6 +31,10 @@ export interface StepSpec {
   moves?: readonly MoveSpec[];
   /** Passe de l'étape (phase B). */
   pass?: { from: Position; to: Position };
+  /** Tir de l'étape, vers le panier (phase B, à la place d'une passe). */
+  shot?: Position;
+  /** Note écrite de l'étape. */
+  note?: string;
 }
 
 export interface PlaySpec {
@@ -118,6 +128,16 @@ export function buildPlay(playbookSlug: string, spec: PlaySpec, nowIso: string):
       };
       play = unwrap(addAction(play, action), `étape ${n}, passe`);
     }
+    if (step.shot) {
+      const action: Action = {
+        id: nextId(),
+        type: 'shot',
+        step: n,
+        playerId: playerId('offense', step.shot),
+      };
+      play = unwrap(addAction(play, action), `étape ${n}, tir`);
+    }
+    if (step.note) play = unwrap(setStepNote(play, n, step.note), `étape ${n}, note`);
   });
   return play;
 }
