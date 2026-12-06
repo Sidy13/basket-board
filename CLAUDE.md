@@ -50,8 +50,8 @@ Le coach (ou son staff) doit pouvoir, en quelques gestes :
 | Lien de partage | Adresse de l'application qui contient tout un système (compressé dans le fragment `#play=...`). L'ouvrir charge ce système comme brouillon non enregistré, sans compte ni serveur. |
 | Notes | Explication écrite d'un système (champ `notes` du `Play`, texte libre, lecture seule dans l'interface). Affichée au-dessus de la liste des étapes et sur la page du PDF. |
 | Playbook prêt à l'emploi (preset) | Playbook écrit d'avance, livré avec l'application et installé à la demande depuis l'onglet Playbooks (ex : « Pivot sans balle »). Une fois installé, ce sont des systèmes et un playbook ordinaires. |
-| Tutoriel | Visite guidée de l'écran, ouverte au premier lancement (et par le bouton « ? » de l'en-tête). Assombrit légèrement la page sauf l'élément expliqué, avec une bulle. Affiche « Exemple Tuto » à la place de l'ardoise du coach, qui revient à la fermeture. |
-| Exemple Tuto | Petit système (dribble, écran, passe, deux actions simultanées) construit en code, affiché pendant le tutoriel seulement. Jamais écrit dans la bibliothèque ni dans le brouillon. |
+| Tutoriel | Visite guidée **interactive**, ouverte au premier lancement (et par le bouton « ? » de l'en-tête). Assombrit légèrement la page sauf ce qu'elle explique, avec une bulle. Le coach s'exerce sur une ardoise d'entraînement (placer un joueur, dessiner un déplacement), puis voit « Exemple Tuto » (étapes, lecture). Son ardoise revient à la fermeture. |
+| Exemple Tuto | Petit système (dribble, écran, passe, tir, notes, deux actions simultanées) construit en code, affiché pendant les étapes « Parcourez les étapes » et « Lisez le schéma » du tutoriel seulement. Jamais écrit dans la bibliothèque ni dans le brouillon. |
 | Fichier playbook | Fichier JSON (`format: "basket-board-playbook"`) qui contient le titre d'un playbook et tous ses systèmes, dans l'ordre. Se réimporte sur n'importe quel appareil. |
 | Brouillon | Ardoise en cours d'édition. Elle est sauvegardée automatiquement pour ne rien perdre, mais n'entre dans la bibliothèque que par un enregistrement explicite. |
 
@@ -284,7 +284,7 @@ basket-board/
 │   │   ├── stroke.ts          # Simplification et lissage des tracés
 │   │   ├── markers.ts         # Flèches, zigzag dribble, pointillé, barre d'écran
 │   │   ├── actionShapes.ts    # Géométrie d'affichage de chaque type d'action (trait, pointe, barre, pastille)
-│   │   ├── bubble.ts          # Placement d'une bulle d'aide à côté d'un élément (tutoriel)
+│   │   ├── bubble.ts          # Placement d'une bulle d'aide à côté d'un élément, zones éclairées (tutoriel)
 │   │   ├── picking.ts         # Joueur le plus proche d'un point (cible d'un écran)
 │   │   ├── tokenText.ts       # Affichage des joueurs : TokenStyle, numéro du poste, texte du jeton
 │   │   ├── videoLegend.ts     # Légende des tracés en bas de la vidéo (types présents seulement)
@@ -342,7 +342,8 @@ basket-board/
 │   │   ├── register.ts        # Service worker (production), installation, stockage durable
 │   │   └── sw-template.js     # Service worker, complété au build (version, liste des fichiers)
 │   ├── content/
-│   │   ├── tutorial.ts        # Étapes du tutoriel
+│   │   ├── tutorial.ts        # Étapes du tutoriel (éclairé, utilisable, ardoise, repère, geste)
+│   │   ├── tutorialTasks.ts   # Gestes demandés (placer, dessiner) : critères tolérants, purs
 │   │   ├── tutorialExample.ts # « Exemple Tuto », système affiché pendant le tutoriel
 │   │   └── presets/           # Playbooks prêts à l'emploi (décisions 25 et 26)
 │   │       ├── builder.ts     # Description en mètres -> Play, via addPlayer / addAction (mêmes règles que le dessin à la main)
@@ -1325,12 +1326,14 @@ Réglage d'affichage (`uiStore.stepView` : `'all' | 'none' | n`), absent du mod�
 
 ### Tutoriel de premier lancement
 
-- `content/tutorial.ts` liste les étapes : un `data-tour` (élément mis en valeur : `palette`, `tools`, `same-step`, `steps`, `playback`, `save`, `library`, `help`), un panneau à ouvrir (tablette) et deux textes. La première étape n'a pas d'élément : bulle centrée « Bienvenue sur Basket Board, l'outil qui vous permet de modéliser vos systèmes ».
-- `Tutorial.tsx` pose un cadre sur l'élément ; son `box-shadow` géant assombrit **légèrement** le reste de la page (opacité 0,5), sans noircir. La bulle (`rendering/bubble.ts`, pur : bas, haut, droite, gauche, sinon centrée) reste dans l'écran et sa pointe vise l'élément. La couche capte les clics : l'ardoise derrière est figée. Clavier : flèches, Échap (passer), Tab reste dans la bulle ; les raccourcis de l'ardoise sont coupés.
+- `content/tutorial.ts` liste les étapes. Chacune éclaire des éléments (`lit` : attributs `data-tour`), peut en laisser certains **utilisables** (`interactive`), déclare son **ardoise** (`board` : `practice` ou `example`), peut poser sa bulle **dans** le terrain (`dock`), afficher un **repère** (`guide`) et demander un **geste** (`task`). Neuf étapes : bienvenue, **placer** le G, **dessiner** un déplacement, « Même étape », **étapes** (cliquer sur « Voir »), **lecture** (cliquer sur « Lecture »), enregistrer, bibliothèque, bouton « ? ». Textes en « vous ».
+- **Étapes bloquantes** : « Suivant » (et la flèche droite) restent refusés tant que le geste n'est pas fait ; la bulle dit où l'on en est (« en attente », « presque », « bien joué »). « Passer » ferme toujours le tutoriel. **Placer** et **dessiner** se jugent sur l'ardoise d'entraînement, **avec tolérance** (`content/tutorialTasks.ts`, pur, testé) : le G (attaque) à moins de 3 m du cercle repère ; un déplacement du G d'au moins 1,5 m qui arrive à moins de 3,5 m de la cible. **Voir une étape** et **lancer la lecture** sont des événements retenus une fois faits.
+- **Deux ardoises** : le tutoriel met l'ardoise du coach de côté (historique, système ouvert, état « modifié », panneaux). Les étapes « placer », « dessiner » et « Même étape » se font sur une **ardoise d'entraînement** (vide, demi-terrain) ; elle est gardée quand on passe à « Exemple Tuto » (`content/tutorialExample.ts`, construit avec le builder des presets) pour les étapes et la lecture, et **revient** si l'on recule. `closeTutorial` rétablit l'ardoise du coach. Le brouillon automatique ne s'écrit pas pendant le tutoriel.
+- `Tutorial.tsx` : un voile (`.dim`, opacité 0,5, sans noircir) **découpé par `clip-path`** là où la page reste éclairée, un cadre orange par zone, et un second calque (`.block`) découpé là où la page reste **utilisable** ; ailleurs il capte les clics, l'ardoise derrière est figée. Les zones qui se touchent sont réunies (`mergeBoxes`, la découpe est « pair-impair »). La bulle (`rendering/bubble.ts`, pur : à côté de l'élément, ou `dockBubble` dans un coin du terrain) reste dans l'écran ; posée sur le terrain, elle laisse passer les clics sauf sur ses boutons. Clavier : flèches, Échap (passer), Tab reste dans la bulle ; les raccourcis de l'ardoise sont coupés.
+- **Repères** : un cercle « G ici » (étape « placer »), une flèche pointillée du G vers « Jusqu'ici » (étape « dessiner »), dessinés en pixels à partir du SVG du plateau (`getScreenCTM`).
+- **L'étape « Lisez le schéma »** éclaire le terrain et la colonne des étapes, où s'affiche la note de l'étape en cours ; seule la barre de lecture répond, la bulle est dans le coin bas gauche du terrain. La lecture s'arrête au changement d'étape et à la fermeture ; chaque changement d'étape remet l'affichage « Toutes les courbes » et l'outil Sélection (sauf « dessiner », où le coach choisit son outil).
 - Premier lancement = `isFirstLaunch` : le stockage ne contient rien d'autre que l'index (un coach qui avait déjà des données ne le voit pas). Pas d'ouverture automatique sur un lien de partage (`#play=`). « Passer » ou « Terminer » écrit `basket-board:tutorial` : il ne revient pas. Le bouton « ? » (en haut à droite de l'en-tête) le relance.
-- **L'étape « Lisez le schéma » est interactive** : le terrain reste éclairé et la barre de lecture répond (le reste de la page est figé par quatre pans autour de la zone), la bulle se pose dans le coin bas gauche du terrain (`dockBubble`) et le cadre éclaire aussi la colonne des étapes, où s'affiche la note de l'étape en cours. La lecture s'arrête au changement d'étape du tutoriel et à sa fermeture.
-- `startTutorial` met l'ardoise du coach de côté (historique, système ouvert, état « modifié », panneaux) et charge « Exemple Tuto » (`content/tutorialExample.ts`, construit avec le builder des presets) ; `closeTutorial` rétablit tout. Le brouillon automatique ne s'écrit pas pendant le tutoriel.
-- Tests e2e : `playwright.config.ts` pose `basket-board:tutorial` dans le stockage de chaque test ; `tests/e2e/tutorial.spec.ts` repart d'un appareil vierge.
+- Tests e2e : `playwright.config.ts` pose `basket-board:tutorial` dans le stockage de chaque test ; `tests/e2e/tutorial.spec.ts` repart d'un appareil vierge et accomplit les gestes (`helpers.advanceTutorial`).
 
 ### Fichiers JSON et playbooks
 
@@ -1433,7 +1436,7 @@ npm run format       # Prettier
 | 26 | Playbooks prêts à l'emploi : installés au démarrage, ou à la demande ? | **Tranché** : à la demande, ids stables, sans écraser le travail du coach (règles 38 et 39) |
 | 27 | Barre d'écran : toujours perpendiculaire, ou orientable ? | **Tranché** : orientable par le coach, perpendiculaire par défaut ; champ optionnel `barAngle` relatif à la perpendiculaire (schéma inchangé, version 1, champ absent = 0) |
 
-| 28 | Tutoriel : où s'arrête-t-il, et que montre-t-il ? | **Tranché** : au premier lancement seulement, sur un appareil vierge (ni brouillon, ni système, ni lien de partage) ; ensuite le bouton « ? ». Il montre « Exemple Tuto » (construit en code, hors bibliothèque et hors brouillon) et rétablit l'ardoise du coach, historique compris, à la fermeture |
+| 28 | Tutoriel : où s'arrête-t-il, et que montre-t-il ? | **Tranché** : au premier lancement seulement, sur un appareil vierge (ni brouillon, ni système, ni lien de partage) ; ensuite le bouton « ? ». **Interactif** : le coach place un joueur et dessine un déplacement sur une ardoise d'entraînement (tolérant, bloquant), puis voit « Exemple Tuto » (construit en code, hors bibliothèque et hors brouillon) pour les étapes et la lecture ; son ardoise, historique compris, revient à la fermeture |
 | 29 | Export de playbook : quels formats ? | **Tranché** : JSON (le playbook et tous ses systèmes, règle 42) et PDF (une page par étape). Pas de PNG ni de vidéo d'un playbook entier : ce serait des dizaines de fichiers séparés |
 
 | 30 | Tir : action avec ou sans tracé ? où va-t-il ? | **Tranché** : action sans tracé (`shot`), toujours vers le panier ; remplace la passe dans la phase B (une action de balle par étape). Flèche épaisse et creuse. Le code d'erreur `PASS_CONFLICT` est gardé pour « passe ou tir déjà présent » |

@@ -1,7 +1,13 @@
 /// <reference types="node" />
 import { readFile, writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { addAction, addPlayer, createEmptyPlay, setBallHolder } from '../../src/domain/play';
+import {
+  addAction,
+  addPlayer,
+  createEmptyPlay,
+  setBallHolder,
+  setStepNote,
+} from '../../src/domain/play';
 import { toJSON } from '../../src/domain/serialization';
 import type { Play, Result } from '../../src/domain/types';
 
@@ -178,4 +184,58 @@ test('un fichier invalide n’importe rien, et un playbook refuse l’import de 
   await library(page).locator('input[type="file"]').setInputFiles(path);
   await expect(page.getByRole('alert').filter({ hasText: 'onglet Playbooks' })).toBeVisible();
   await expect(library(page).locator('[data-system-id]')).toHaveCount(1);
+});
+
+test('le PDF d’un playbook montre la note de chaque étape, sans déborder', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop');
+  // Deux systèmes de deux étapes (déplacement puis tir) : notes courtes, et une note très longue.
+  const noted = (n: number, notes: [string, string]): Play => {
+    let play = unwrap(addAction(system(n), { id: 'z', type: 'shot', playerId: 'g', step: 2 }));
+    play = unwrap(setStepNote(play, 1, notes[0]));
+    return unwrap(setStepNote(play, 2, notes[1]));
+  };
+  const long = 'Lecture de la défense, puis attaque du panier sans hésiter. '.repeat(16).trim();
+  const plays = [
+    {
+      ...noted(1, ['Le meneur monte la balle.', 'Tir en rythme.']),
+      notes: 'Explication générale.',
+    },
+    noted(2, [long, 'Rebond offensif.']),
+  ];
+  await page.goto('/');
+  await page.evaluate((list) => {
+    for (const p of list) localStorage.setItem(`basket-board:play:${p.id}`, JSON.stringify(p));
+  }, plays);
+  await page.reload();
+  await openLibrary(page, 'Playbooks');
+  await createPlaybookWith(page, 'Notes U15', 2);
+  await page.evaluate(() => {
+    window.print = () => undefined;
+  });
+  await library(page)
+    .locator('[data-playbook-id]')
+    .getByRole('button', { name: 'Exporter PDF' })
+    .click();
+
+  const pages = page.locator('[data-print-page]');
+  // Couverture + 2 étapes par système.
+  await expect(pages).toHaveCount(5);
+  const note = (i: number) => pages.nth(i).locator('.print-notes');
+  await expect(pages.nth(1)).toContainText('Note de l’étape');
+  await expect(note(1).first()).toHaveText('Le meneur monte la balle.');
+  await expect(pages.nth(2).locator('.print-notes').first()).toHaveText('Tir en rythme.');
+  await expect(pages.nth(3).locator('.print-notes').first()).toHaveText(long);
+  await expect(pages.nth(4).locator('.print-notes').first()).toHaveText('Rebond offensif.');
+  // L'explication générale reste sur la première page de son système, avec la note de l'étape.
+  await expect(pages.nth(1)).toContainText('Explication générale.');
+  await expect(pages.nth(2)).not.toContainText('Explication générale.');
+
+  // Autant de feuilles que de pages prévues : même la note très longue ne déborde pas.
+  const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true });
+  const produced = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+  expect(produced).toBe(5);
+  const { writeFile } = await import('node:fs/promises');
+  await writeFile('test-results/playbook-notes.pdf', pdf);
 });

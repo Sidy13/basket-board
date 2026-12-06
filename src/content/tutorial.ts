@@ -1,58 +1,93 @@
-// Étapes du tutoriel de premier lancement. Chaque étape désigne un élément de l'écran par son
-// attribut data-tour (absent : message centré), et peut demander d'ouvrir un panneau (tablette).
+// Étapes du tutoriel de premier lancement. Chaque étape éclaire des éléments de l'écran (attribut
+// data-tour), peut en laisser certains utilisables, et peut demander un geste avant de continuer.
 import type { MessageKey } from '../i18n';
 import type { SidePanel } from '../store/uiStore';
+import type { TourTaskId } from './tutorialTasks';
 
 export interface TourStep {
   id: string;
-  /** Valeur de l'attribut data-tour de l'élément mis en valeur. */
-  target?: string;
-  /** Panneau latéral à ouvrir pour que l'élément soit visible (tablette). */
-  panel?: SidePanel;
-  /** data-tour d'un second élément éclairé avec le premier (le cadre les englobe tous deux). */
-  also?: string;
-  /** data-tour d'une zone qui reste utilisable pendant l'étape (le reste de la page est figé). */
-  interactive?: string;
-  /** Bulle posée dans l'élément (coin bas gauche) plutôt qu'à côté : élément trop grand. */
-  dock?: boolean;
   title: MessageKey;
   text: MessageKey;
+  /** data-tour des éléments éclairés. Le premier sert d'ancre à la bulle (sauf `dock`). */
+  lit?: string[];
+  /** data-tour des zones qui répondent pendant l'étape : le reste de la page est figé. */
+  interactive?: string[];
+  /** Panneau latéral à ouvrir pour que l'élément soit visible (tablette). */
+  panel?: SidePanel;
+  /** Bulle posée dans un grand élément (le terrain) plutôt qu'à côté. */
+  dock?: { in: string; corner: 'top-left' | 'bottom-left'; above?: string };
+  /** Geste à faire avant de continuer : « Suivant » reste grisé tant qu'il n'est pas fait. */
+  task?: TourTaskId;
+  /**
+   * Ardoise affichée : `practice` (vide au départ, le coach s'y exerce) puis `example`
+   * (« Exemple Tuto », pour les étapes et la lecture). Chaque étape la déclare, pour que revenir
+   * en arrière remette la bonne.
+   */
+  board: 'practice' | 'example';
+  /** Repère dessiné sur le terrain : où poser le joueur, quel tracé faire. */
+  guide?: 'place' | 'draw';
 }
 
 export const TOUR_STEPS: readonly TourStep[] = [
-  { id: 'welcome', title: 'tour.welcome.title', text: 'tour.welcome.text' },
+  { id: 'welcome', board: 'practice', title: 'tour.welcome.title', text: 'tour.welcome.text' },
   {
-    id: 'palette',
-    target: 'palette',
+    id: 'place',
+    board: 'practice',
+    title: 'tour.place.title',
+    text: 'tour.place.text',
+    lit: ['palette', 'court'],
+    interactive: ['palette', 'court'],
     panel: 'players',
-    title: 'tour.palette.title',
-    text: 'tour.palette.text',
+    dock: { in: 'court', corner: 'top-left' },
+    task: 'place',
+    guide: 'place',
   },
-  { id: 'tools', target: 'tools', title: 'tour.tools.title', text: 'tour.tools.text' },
+  {
+    id: 'draw',
+    board: 'practice',
+    title: 'tour.draw.title',
+    text: 'tour.draw.text',
+    lit: ['tools', 'court'],
+    interactive: ['tools', 'court'],
+    dock: { in: 'court', corner: 'top-left' },
+    task: 'draw',
+    guide: 'draw',
+  },
   {
     id: 'same-step',
-    target: 'same-step',
+    board: 'practice',
     title: 'tour.sameStep.title',
     text: 'tour.sameStep.text',
+    lit: ['same-step'],
   },
   {
     id: 'steps',
-    target: 'steps',
-    panel: 'steps',
+    board: 'example',
     title: 'tour.steps.title',
     text: 'tour.steps.text',
+    lit: ['steps-col'],
+    interactive: ['steps-col'],
+    panel: 'steps',
+    task: 'see-step',
   },
   {
     id: 'playback',
-    target: 'board',
-    also: 'steps-col',
-    panel: 'steps',
-    interactive: 'playback',
-    dock: true,
+    board: 'example',
     title: 'tour.playback.title',
     text: 'tour.playback.text',
+    lit: ['board', 'steps-col'],
+    interactive: ['playback'],
+    panel: 'steps',
+    dock: { in: 'board', corner: 'bottom-left', above: 'playback' },
+    task: 'play',
   },
-  { id: 'save', target: 'save', title: 'tour.save.title', text: 'tour.save.text' },
-  { id: 'library', target: 'library', title: 'tour.library.title', text: 'tour.library.text' },
-  { id: 'help', target: 'help', title: 'tour.help.title', text: 'tour.help.text' },
+  { id: 'save', board: 'example', title: 'tour.save.title', text: 'tour.save.text', lit: ['save'] },
+  {
+    id: 'library',
+    board: 'example',
+    title: 'tour.library.title',
+    text: 'tour.library.text',
+    lit: ['library'],
+  },
+  { id: 'help', board: 'example', title: 'tour.help.title', text: 'tour.help.text', lit: ['help'] },
 ];

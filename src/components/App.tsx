@@ -109,7 +109,7 @@ export function App() {
           <SelectionPanel />
         </aside>
         <div className={styles.boardCol} data-tour="board">
-          <div className={styles.boardWrap}>
+          <div className={styles.boardWrap} data-tour="court">
             <Board />
             {tabs && <PanelTab panel="players" />}
             {tabs && <PanelTab panel="steps" />}

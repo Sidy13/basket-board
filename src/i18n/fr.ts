@@ -308,22 +308,16 @@ export const fr = {
   'tour.welcome.title': 'Bienvenue !',
   'tour.welcome.text':
     'Bienvenue sur Basket Board, l’outil qui vous permet de modéliser vos systèmes. Ce petit tour guidé dure moins d’une minute.',
-  'tour.palette.title': '1. Placez vos joueurs',
-  'tour.palette.text':
-    'Glissez un poste sur le terrain, ou touchez un poste puis le terrain. Placez votre équipe, puis l’équipe adverse.',
-  'tour.tools.title': '2. Dessinez les actions',
-  'tour.tools.text':
-    'Choisissez un outil, puis tracez à main levée depuis un joueur : un déplacement, une passe ou un écran. Pour un tir, touchez le tireur : la flèche épaisse part vers le panier. Si le porteur de balle se déplace, c’est un dribble.',
   'tour.sameStep.title': '3. Numérotez l’ordre',
   'tour.sameStep.text':
     'Chaque tracé reçoit un numéro d’étape : l’ordre d’exécution. Activez « Même étape » pour que plusieurs actions se jouent en même temps.',
-  'tour.steps.title': 'Vos étapes',
+  'tour.steps.title': '4. Parcourez les étapes',
   'tour.steps.text':
-    'Retrouvez ici les étapes du système. Touchez une étape pour n’afficher qu’elle, ou une action pour la modifier. Chaque étape a sa note : « Ajouter une note » pour expliquer ce qu’elle montre.',
-  'tour.playback.title': '4. Lisez le schéma',
+    'Nous chargeons « Exemple Tuto », un système complet. Chaque étape a sa carte ici, avec sa note. Touchez « Voir » sur une étape pour n’afficher qu’elle.',
+  'tour.playback.title': '5. Lisez le schéma',
   'tour.playback.text':
-    'Touchez « Lecture » : les joueurs et la balle suivent vos tracés, étape par étape, et la note de chaque étape s’affiche. Essayez, puis passez à la suite.',
-  'tour.save.title': '5. Enregistrez',
+    'Touchez « Lecture » : les joueurs et la balle suivent les tracés, étape par étape, et la note de chaque étape s’affiche à droite.',
+  'tour.save.title': '6. Enregistrez',
   'tour.save.text': 'Cliquer ici pour enregistrer vos systèmes.',
   'tour.library.title': 'Votre bibliothèque',
   'tour.library.text':
@@ -370,6 +364,28 @@ export const fr = {
     'Entrée à la ligne. Ctrl + Entrée ou toucher à côté pour valider, Échap pour annuler.',
   'stepNote.edit': 'Modifier la note de l’étape {step}',
   'print.stepNote': 'Note de l’étape',
+  'tour.place.title': '1. Placez votre premier joueur',
+  'tour.place.text':
+    'Glissez le « G » de l’attaque (bleu) depuis la liste jusqu’au cercle sur le terrain, ou touchez « G » puis le terrain. Pas besoin d’être précis.',
+  'tour.draw.title': '2. Dessinez un déplacement',
+  'tour.draw.text':
+    'Choisissez l’outil « Déplacement », puis tracez depuis votre G jusqu’à la flèche pointillée, d’un seul geste. Pas besoin de suivre la flèche à la perfection. Passe, tir et écran se tracent de la même façon.',
+  'tour.guide.place': 'G ici',
+  'tour.guide.draw': 'Jusqu’ici',
+  'tour.blocked': 'Faites d’abord le geste demandé',
+  'tour.task.place.waiting': 'Placez le G près du cercle pour continuer.',
+  'tour.task.place.off': 'Presque : rapprochez le G du cercle (glissez-le sur le terrain).',
+  'tour.task.place.done': 'Bien joué ! Vous pouvez continuer.',
+  'tour.task.draw.waiting': 'Tracez un déplacement depuis le G pour continuer.',
+  'tour.task.draw.off': 'Presque : tracez depuis le G jusqu’à la flèche pointillée.',
+  'tour.task.draw.done':
+    'Bien joué ! Le déplacement porte le numéro 1 : c’est son ordre d’exécution.',
+  'tour.task.see-step.waiting': 'Touchez « Voir » sur une étape pour continuer.',
+  'tour.task.see-step.off': 'Touchez « Voir » sur une étape pour continuer.',
+  'tour.task.see-step.done': 'Voilà : seule cette étape est affichée. « Tout » les réaffiche.',
+  'tour.task.play.waiting': 'Touchez « Lecture » pour continuer.',
+  'tour.task.play.off': 'Touchez « Lecture » pour continuer.',
+  'tour.task.play.done': 'C’est parti ! Regardez le système se jouer, puis continuez.',
 } as const;
 
 export type MessageKey = keyof typeof fr;

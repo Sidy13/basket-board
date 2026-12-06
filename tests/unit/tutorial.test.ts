@@ -12,6 +12,7 @@ import { usePlayStore } from '../../src/store/playStore';
 import {
   closeTutorial,
   initTutorial,
+  markTaskDone,
   nextTutorialStep,
   prevTutorialStep,
   startTutorial,
@@ -68,7 +69,29 @@ describe('« Exemple Tuto »', () => {
   });
 });
 
-describe('Tutoriel : étapes et ardoise du coach', () => {
+describe('Tutoriel : étapes interactives et ardoise du coach', () => {
+  const stepIndex = (id: string) => TOUR_STEPS.findIndex((s) => s.id === id);
+  const goTo = (id: string) => {
+    while (TOUR_STEPS[useTutorialStore.getState().index]!.id !== id) {
+      const before = useTutorialStore.getState().index;
+      nextTutorialStep();
+      if (useTutorialStore.getState().index === before) throw new Error(`bloqué avant ${id}`);
+    }
+  };
+  /** G posé à peu près au bon endroit (mètres du demi-terrain -> normalisé). */
+  const placeG = (x = 7.5, y = 9.4) =>
+    usePlayStore.getState().addPlayer('offense', 'G', { x: x / 15, y: y / 14 });
+  const drawG = (to: { x: number; y: number }) => {
+    const g = usePlayStore.getState().play.players.find((p) => p.position === 'G')!;
+    return usePlayStore.getState().addAction({
+      id: 'draw',
+      type: 'move',
+      playerId: g.id,
+      step: 1,
+      path: [g.start, { x: to.x / 15, y: to.y / 14 }],
+    });
+  };
+
   beforeEach(() => {
     closeTutorial();
     for (const k of storage.keys()) storage.removeItem(k);
@@ -76,7 +99,7 @@ describe('Tutoriel : étapes et ardoise du coach', () => {
     useLibraryStore.setState({ openId: null, baseline: null });
   });
 
-  it('affiche « Exemple Tuto » puis rétablit l’ardoise du coach, historique compris', () => {
+  it('démarre sur une ardoise d’entraînement vide, puis rétablit celle du coach, historique compris', () => {
     const r = addPlayer(usePlayStore.getState().play, player('g', 'offense', 'G'));
     if (!r.ok) throw new Error(r.error);
     usePlayStore.setState((s) => ({
@@ -86,8 +109,9 @@ describe('Tutoriel : étapes et ardoise du coach', () => {
     const before = usePlayStore.getState().history;
 
     startTutorial();
-    expect(usePlayStore.getState().play.title).toBe(TUTORIAL_EXAMPLE_TITLE);
     expect(useTutorialStore.getState().active).toBe(true);
+    expect(usePlayStore.getState().play.players).toEqual([]);
+    expect(usePlayStore.getState().play.title).not.toBe(TUTORIAL_EXAMPLE_TITLE);
 
     closeTutorial();
     expect(usePlayStore.getState().history).toBe(before);
@@ -95,14 +119,87 @@ describe('Tutoriel : étapes et ardoise du coach', () => {
     expect(useTutorialStore.getState().active).toBe(false);
   });
 
-  it('avance, recule, et se ferme à la dernière étape en retenant qu’il est vu', () => {
+  it('« Placez » : on n’avance pas tant que le G n’est pas à peu près au bon endroit', () => {
     startTutorial();
-    expect(useTutorialStore.getState().index).toBe(0);
-    prevTutorialStep();
-    expect(useTutorialStore.getState().index).toBe(0);
+    nextTutorialStep(); // bienvenue -> placer
+    expect(TOUR_STEPS[useTutorialStore.getState().index]!.id).toBe('place');
     nextTutorialStep();
-    expect(useTutorialStore.getState().index).toBe(1);
-    for (let i = 1; i < TOUR_STEPS.length; i++) nextTutorialStep();
+    expect(TOUR_STEPS[useTutorialStore.getState().index]!.id).toBe('place');
+    placeG(2, 2); // beaucoup trop loin
+    nextTutorialStep();
+    expect(TOUR_STEPS[useTutorialStore.getState().index]!.id).toBe('place');
+    usePlayStore.getState().movePlayer(usePlayStore.getState().play.players[0]!.id, {
+      x: 8.6 / 15,
+      y: 10.5 / 14,
+    });
+    nextTutorialStep();
+    expect(TOUR_STEPS[useTutorialStore.getState().index]!.id).toBe('draw');
+  });
+
+  it('« Dessinez » : on n’avance pas tant que le déplacement n’arrive pas vers la cible', () => {
+    startTutorial();
+    nextTutorialStep();
+    placeG();
+    nextTutorialStep();
+    expect(TOUR_STEPS[useTutorialStore.getState().index]!.id).toBe('draw');
+    nextTutorialStep();
+    expect(TOUR_STEPS[useTutorialStore.getState().index]!.id).toBe('draw');
+    drawG({ x: 7.2, y: 12 }); // dans la mauvaise direction
+    nextTutorialStep();
+    expect(TOUR_STEPS[useTutorialStore.getState().index]!.id).toBe('draw');
+    usePlayStore.getState().removeAction('draw');
+    drawG({ x: 10, y: 8 }); // approximatif, mais vers la cible
+    nextTutorialStep();
+    expect(TOUR_STEPS[useTutorialStore.getState().index]!.id).toBe('same-step');
+  });
+
+  it('passe à « Exemple Tuto » pour les étapes, et retrouve l’ardoise d’entraînement en revenant', () => {
+    startTutorial();
+    nextTutorialStep();
+    placeG();
+    nextTutorialStep();
+    drawG({ x: 10.5, y: 7.5 });
+    goTo('steps');
+    expect(useTutorialStore.getState().board).toBe('example');
+    expect(usePlayStore.getState().play.title).toBe(TUTORIAL_EXAMPLE_TITLE);
+    prevTutorialStep(); // same-step : l'entraînement revient
+    expect(useTutorialStore.getState().board).toBe('practice');
+    expect(usePlayStore.getState().play.players).toHaveLength(1);
+    expect(usePlayStore.getState().play.actions).toHaveLength(1);
+  });
+
+  it('« Étapes » et « Lecture » demandent leur geste : voir une étape, lancer la lecture', () => {
+    startTutorial();
+    nextTutorialStep();
+    placeG();
+    nextTutorialStep();
+    drawG({ x: 10.5, y: 7.5 });
+    goTo('steps');
+    nextTutorialStep();
+    expect(TOUR_STEPS[useTutorialStore.getState().index]!.id).toBe('steps');
+    useUiStore.getState().setStepView(2);
+    markTaskDone('see-step');
+    nextTutorialStep();
+    expect(TOUR_STEPS[useTutorialStore.getState().index]!.id).toBe('playback');
+    // Changer d'étape remet « Toutes les courbes ».
+    expect(useUiStore.getState().stepView).toBe('all');
+    nextTutorialStep();
+    expect(TOUR_STEPS[useTutorialStore.getState().index]!.id).toBe('playback');
+    markTaskDone('play');
+    nextTutorialStep();
+    expect(TOUR_STEPS[useTutorialStore.getState().index]!.id).toBe('save');
+  });
+
+  it('se ferme à la dernière étape en retenant qu’il est vu', () => {
+    startTutorial();
+    nextTutorialStep();
+    placeG();
+    nextTutorialStep();
+    drawG({ x: 10.5, y: 7.5 });
+    goTo('steps');
+    markTaskDone('see-step');
+    markTaskDone('play');
+    for (let i = stepIndex('steps'); i < TOUR_STEPS.length; i++) nextTutorialStep();
     expect(useTutorialStore.getState().active).toBe(false);
     expect(storage.getItem(TUTORIAL_KEY)).toBe('done');
   });
@@ -110,8 +207,11 @@ describe('Tutoriel : étapes et ardoise du coach', () => {
   it('ouvre le panneau de l’étape, puis rétablit les panneaux à la fermeture', () => {
     useUiStore.getState().setPanel('steps', false);
     startTutorial();
-    const stepsIndex = TOUR_STEPS.findIndex((s) => s.panel === 'steps');
-    for (let i = 0; i < stepsIndex; i++) nextTutorialStep();
+    nextTutorialStep();
+    placeG();
+    nextTutorialStep();
+    drawG({ x: 10.5, y: 7.5 });
+    goTo('steps');
     expect(useUiStore.getState().panels.steps).toBe(true);
     closeTutorial();
     expect(useUiStore.getState().panels.steps).toBe(false);

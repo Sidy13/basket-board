@@ -91,8 +91,9 @@ export function placeBubble(
 }
 
 /**
- * Bulle posée **dans** un grand élément (le terrain), dans son coin bas gauche et au-dessus de
- * `above` (la barre de lecture), pour laisser voir le reste pendant que le coach essaie. Sans pointe.
+ * Bulle posée **dans** un grand élément (le terrain), sans pointe : dans son coin haut gauche, ou
+ * bas gauche au-dessus de `above` (la barre de lecture). Elle laisse voir le reste pendant que
+ * le coach essaie.
  */
 export function dockBubble(
   target: Box,
@@ -100,17 +101,45 @@ export function dockBubble(
   viewport: Size,
   above: Box | null,
   margin = 12,
+  corner: 'top-left' | 'bottom-left' = 'bottom-left',
 ): BubblePlacement {
-  const bottom = above ? above.y : target.y + target.height;
   const x = clamp(
     target.x + margin,
     margin,
     Math.max(margin, viewport.width - margin - bubble.width),
   );
-  const y = clamp(
-    bottom - margin - bubble.height,
-    margin,
-    Math.max(margin, viewport.height - margin - bubble.height),
-  );
+  const bottom = above ? above.y : target.y + target.height;
+  const wanted = corner === 'top-left' ? target.y + margin : bottom - margin - bubble.height;
+  const y = clamp(wanted, margin, Math.max(margin, viewport.height - margin - bubble.height));
   return { x: Math.round(x), y: Math.round(y), side: 'inside', arrow: 0 };
+}
+
+const touches = (a: Box, b: Box) =>
+  a.x <= b.x + b.width && b.x <= a.x + a.width && a.y <= b.y + b.height && b.y <= a.y + a.height;
+
+/**
+ * Réunit les rectangles qui se touchent : le voile est découpé avec la règle « pair-impair »,
+ * où deux trous qui se recouvrent se reboucheraient.
+ */
+export function mergeBoxes(boxes: Box[]): Box[] {
+  const out = [...boxes];
+  for (let i = 0; i < out.length; i++) {
+    for (let j = i + 1; j < out.length; j++) {
+      if (!touches(out[i]!, out[j]!)) continue;
+      const a = out[i]!;
+      const b = out[j]!;
+      const x = Math.min(a.x, b.x);
+      const y = Math.min(a.y, b.y);
+      out[i] = {
+        x,
+        y,
+        width: Math.max(a.x + a.width, b.x + b.width) - x,
+        height: Math.max(a.y + a.height, b.y + b.height) - y,
+      };
+      out.splice(j, 1);
+      i = -1; // on repart : la réunion peut en toucher d'autres
+      break;
+    }
+  }
+  return out;
 }

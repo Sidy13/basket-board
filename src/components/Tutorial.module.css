@@ -1,32 +1,70 @@
-/* Couche au-dessus de tout (bibliothèque 30, dialogues 40) : elle capte aussi les clics, l'écran
-   derrière est figé pendant le tutoriel. */
+/* Couche au-dessus de tout (bibliothèque 30, dialogues 40). Elle-même ne capte rien : c'est le
+   pan « block » qui fige la page, sauf dans les zones que l'étape laisse utilisables. */
 .root {
   position: fixed;
   inset: 0;
   z-index: 50;
-  /* Ce sont les pans « block » qui captent les clics : une zone peut rester utilisable. */
+  pointer-events: none;
+}
+.dim,
+.block {
+  position: fixed;
+  inset: 0;
+}
+/* Le voile : un peu plus foncé seulement, découpé (clip-path) là où la page reste éclairée. */
+.dim {
+  background: rgb(10 16 24 / 0.5);
   pointer-events: none;
 }
 .block {
-  position: fixed;
   pointer-events: auto;
 }
-
-/* Cadre sur l'élément expliqué : son ombre géante assombrit tout le reste, un peu seulement. */
-.spot {
+/* Cadre orange autour de chaque zone éclairée. */
+.ring {
   position: fixed;
+  border: 2px solid var(--accent);
   border-radius: 10px;
-  box-shadow: 0 0 0 200vmax rgb(10 16 24 / 0.5);
-  transition:
-    left 0.25s ease,
-    top 0.25s ease,
-    width 0.25s ease,
-    height 0.25s ease;
   pointer-events: none;
 }
-.lit {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
+
+/* Repères sur le terrain : où poser le joueur, quel tracé faire. */
+.guide {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.guideRing {
+  fill: rgb(245 158 11 / 0.18);
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 8 6;
+  animation: tour-pulse 1.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.guideLine {
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 10 8;
+}
+.guideHead {
+  fill: var(--accent);
+}
+.guideLabel {
+  fill: #fff;
+  font: 700 14px var(--font);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: rgb(10 16 24 / 0.8);
+  stroke-width: 4px;
+}
+@keyframes tour-pulse {
+  50% {
+    transform: scale(1.12);
+  }
 }
 
 .bubble {
@@ -41,6 +79,14 @@
   background: var(--surface);
   color: var(--text);
   box-shadow: 0 12px 36px rgb(0 0 0 / 0.35);
+}
+/* Bulle posée sur le terrain : on peut toucher le terrain à travers son texte (jeton glissé,
+   tracé), seuls ses boutons captent. */
+.bubble[data-side='inside'] {
+  pointer-events: none;
+}
+.bubble[data-side='inside'] button {
+  pointer-events: auto;
 }
 /* Pointe : un carré tourné, du côté de l'élément. */
 .arrow {
@@ -121,12 +167,43 @@
   background: var(--accent-strong);
   color: #fff;
 }
-.next:hover {
+.next:hover:not(:disabled) {
   filter: brightness(1.06);
+}
+.next:disabled {
+  border-color: var(--border);
+  background: var(--border);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+/* Le geste demandé, et où l'on en est. */
+.task {
+  display: flex;
+  gap: 7px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--backdrop);
+  font: 600 0.8rem/1.35 var(--font);
+  color: var(--text);
+}
+.mark {
+  flex: none;
+  width: 1em;
+  text-align: center;
+  color: var(--accent-strong);
+}
+.ok {
+  background: #dcfce7;
+  color: #14532d;
+}
+.ok .mark {
+  color: #15803d;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spot {
-    transition: none;
+  .guideRing {
+    animation: none;
   }
 }

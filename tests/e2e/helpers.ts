@@ -92,3 +92,51 @@ export async function openPanel(page: Page, panel: 'players' | 'steps') {
   const closed = page.locator(`[data-panel-tab="${panel}"][aria-expanded="false"]`);
   if (await closed.count()) await closed.click();
 }
+
+/** Joueur G de l'attaque sur le plateau. */
+export const ATTACK_G = '[data-player-id][aria-label="Attaque Meneur"]';
+/** Poste G de l'attaque dans la palette. */
+export const PALETTE_G =
+  'section[aria-label="Joueurs"] div:has(> h2:has-text("Attaque")) button:text-is("G")';
+
+/**
+ * Fait le geste que demande une étape interactive du tutoriel (placer le G, tracer le déplacement,
+ * voir une étape, lancer la lecture). Sans effet sur les autres étapes.
+ */
+export async function doTutorialTask(page: Page, id: string, touch = false) {
+  if (id === 'place') {
+    await mouseDrag(
+      page,
+      await center(page, PALETTE_G),
+      await courtPoint(page, 7.5 / 15, 9.4 / 14),
+    );
+  } else if (id === 'draw') {
+    await page.getByRole('radio', { name: 'Déplacement', exact: true }).click();
+    await drawPath(
+      page,
+      [await center(page, ATTACK_G), await courtPoint(page, 11 / 15, 7 / 14)],
+      touch,
+    );
+  } else if (id === 'steps') {
+    await page.getByRole('button', { name: 'Étape 2 seule' }).click();
+  } else if (id === 'playback') {
+    await page.getByRole('button', { name: 'Lecture', exact: true }).click();
+  }
+}
+
+/** Parcourt le tutoriel, gestes compris, jusqu'à l'étape `until`. */
+export async function advanceTutorial(page: Page, until: string, touch = false) {
+  const bubble = page.locator('[data-tour-step]');
+  for (let i = 0; i < 12; i++) {
+    const id = await bubble.getAttribute('data-tour-step');
+    if (id === until) return;
+    await doTutorialTask(page, id ?? '', touch);
+    await page.getByRole('button', { name: /^(Suivant|Commencer|Terminer)$/ }).click();
+    await page.waitForFunction(
+      (previous) =>
+        document.querySelector('[data-tour-step]')?.getAttribute('data-tour-step') !== previous,
+      id,
+    );
+  }
+  throw new Error(`Étape « ${until} » introuvable`);
+}
