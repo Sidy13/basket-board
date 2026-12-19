@@ -1,7 +1,7 @@
 import { possessionIssues } from '../domain/possession';
 import { maxStep, stepGroups, stepNote } from '../domain/steps';
 import { clampStepView, type StepView } from '../domain/stepView';
-import { dropAction, focusAction, insertStepAt } from '../store/commands';
+import { addStepAfterLast, dropAction, focusAction, insertStepAt } from '../store/commands';
 import { Icon } from './Icon';
 import { StepNote } from './StepNote';
 import type { ActionType } from '../domain/types';
@@ -53,36 +53,6 @@ function dropTarget(x: number, y: number, draggedId: string): Drag['over'] {
   return null;
 }
 
-const ADD_TOOLS = ['move', 'pass', 'screen', 'shot'] as const;
-
-/**
- * Étape affichée seule : ajouter une action dedans. Les tracés et passes dessinés vont déjà dans
- * l'étape affichée (CLAUDE.md 9) ; ce bloc le dit, et donne les outils sous la main.
- */
-function AddToStep({ step }: { step: number }) {
-  const tool = useUiStore((s) => s.tool);
-  const setTool = useUiStore((s) => s.setTool);
-  return (
-    <div className={styles.add} data-add-to-step={step}>
-      <span className={styles.addTitle}>{t('steps.addTo', { step })}</span>
-      <div className={styles.addTools} role="group" aria-label={t('steps.addTo', { step })}>
-        {ADD_TOOLS.map((id) => (
-          <button
-            key={id}
-            type="button"
-            className={`tap ${styles.addTool}`}
-            aria-pressed={tool === id}
-            onClick={() => setTool(id)}
-          >
-            {t(`tool.${id}`)}
-          </button>
-        ))}
-      </div>
-      <span className={styles.addHint}>{t('steps.addHint')}</span>
-    </div>
-  );
-}
-
 /** Bouton fin au bord d'une carte : insère une étape vide avant l'étape `before` (règle 48). */
 function InsertButton({ before, passive }: { before: number; passive: boolean }) {
   return (
@@ -100,7 +70,18 @@ function InsertButton({ before, passive }: { before: number; passive: boolean })
 }
 
 /** Étape vide en attente (après « Insérer une étape ») : on peut y dessiner ou y glisser une action. */
-function EmptyStep({ step, view, drop }: { step: number; view: StepView; drop: boolean }) {
+function EmptyStep({
+  step,
+  view,
+  drop,
+  trailing = false,
+}: {
+  step: number;
+  view: StepView;
+  drop: boolean;
+  /** Étape après la dernière : elle n'existe pas encore, « Retirer » revient à toutes les étapes. */
+  trailing?: boolean;
+}) {
   const setStepView = useUiStore((s) => s.setStepView);
   return (
     <li
@@ -117,12 +98,11 @@ function EmptyStep({ step, view, drop }: { step: number; view: StepView; drop: b
         <span className={styles.number}>{step}</span>
         <span className={styles.stepName}>{t('steps.empty.title', { step })}</span>
       </button>
-      {view === step && <AddToStep step={step} />}
       <p className={styles.emptyText}>{t('steps.empty.text')}</p>
       <button
         type="button"
         className={`tap ${styles.insert}`}
-        onClick={() => usePlayStore.getState().removeEmptySteps()}
+        onClick={() => (trailing ? setStepView('all') : usePlayStore.getState().removeEmptySteps())}
       >
         {t('steps.empty.remove')}
       </button>
@@ -188,7 +168,8 @@ export function StepPanel() {
   );
   const groups = stepGroups(play);
   /** 1 à la dernière étape, y compris les étapes vides en attente. */
-  const numbers = Array.from({ length: maxStep(play) }, (_, i) => i + 1);
+  const last = maxStep(play);
+  const numbers = Array.from({ length: last }, (_, i) => i + 1);
   const issues = possessionIssues(play);
   const invalid = new Set(issues.map((i) => i.actionId));
   const playerOf = new Map(play.players.map((p) => [p.id, p]));
@@ -235,7 +216,6 @@ export function StepPanel() {
                   </span>
                 </button>
                 <StepNote step={g.step} note={stepNote(play, g.step)} />
-                {view === g.step && <AddToStep step={g.step} />}
                 <div className={styles.actions}>
                   {g.actions.map((a, position) => {
                     const others = g.actions.filter((x) => x.id !== drag?.id);
@@ -300,7 +280,20 @@ export function StepPanel() {
             </Fragment>
           );
         })}
+        {groups.length > 0 && view === last + 1 && (
+          <EmptyStep step={last + 1} view={view} drop={drag?.over?.step === last + 1} trailing />
+        )}
       </ol>
+      {groups.length > 0 && view !== last + 1 && (
+        <button
+          type="button"
+          className={`tap ${styles.addStep}`}
+          data-add-step=""
+          onClick={() => addStepAfterLast()}
+        >
+          + {t('steps.add')}
+        </button>
+      )}
       {drag &&
         createPortal(
           <div

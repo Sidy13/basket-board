@@ -166,11 +166,11 @@ test('insérer une étape entre deux étapes, puis y dessiner', async ({ page },
   await expect(rows(page)).toHaveCount(4);
   await expect(actionsIn(page, 3)).toHaveCount(1);
   await expect(actionsIn(page, 4)).toHaveCount(1);
-  await expect(page.locator('[data-add-to-step="2"]')).toBeVisible();
+  // L'outil Déplacement est prêt : pas besoin de le chercher.
+  await expect(page.getByRole('radio', { name: 'Déplacement', exact: true })).toBeChecked();
   await page.screenshot({ path: `test-results/step-insert-${info.project.name}.png` });
 
   // On dessine dedans : G (libre à l'étape 2) y va, l'étape n'est plus vide.
-  await page.locator('[data-add-to-step="2"]').getByRole('button', { name: 'Déplacement' }).click();
   // G a déjà bougé à l'étape 1 : dans cette vue il est montré en jeton fantôme, point de départ du tracé.
   await drawPath(
     page,
@@ -200,19 +200,37 @@ test('une étape insérée laissée vide se retire, et n’est jamais enregistr�
   await expect(rows(page)).toHaveCount(3);
 });
 
-test('une étape affichée seule propose d’y ajouter une action', async ({ page }, info) => {
+test('« Ajouter une étape » après la dernière : on y dessine, sinon on la retire', async ({
+  page,
+}, info) => {
   const touch = info.project.name === 'tablette';
   await setup(page, touch);
-  await expect(page.locator('[data-add-to-step]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Étape 1 seule' }).click();
-  const add = page.locator('[data-add-to-step="1"]');
-  await expect(add).toBeVisible();
-  // SG (étape 2) dessine aussi à l'étape 1 : l'outil se choisit depuis la carte de l'étape.
-  await add.getByRole('button', { name: 'Déplacement' }).click();
-  await expect(add.getByRole('button', { name: 'Déplacement' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
+  await expect(page.locator('[data-add-step]')).toBeVisible();
+  await page.locator('[data-add-step]').click();
+  await expect(page.locator('[data-empty-step="4"]')).toBeVisible();
+  await expect(page.locator('[data-add-step]')).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'Déplacement', exact: true })).toBeChecked();
+  // On la retire : retour à trois étapes.
+  await page.getByRole('button', { name: 'Retirer l’étape vide' }).click();
+  await expect(page.locator('[data-empty-step]')).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(3);
+
+  // On la recrée et on y dessine : G (déjà déplacé à l'étape 1) part de son jeton fantôme.
+  await page.locator('[data-add-step]').click();
+  await drawPath(
+    page,
+    [await center(page, '[data-ghost-id]'), await courtPoint(page, 0.3, 0.15)],
+    touch,
   );
-  await drawPath(page, [await center(page, token('SG')), await courtPoint(page, 0.5, 0.15)], touch);
-  await expect(actionsIn(page, 1)).toHaveCount(2);
+  await expect(page.locator('[data-empty-step]')).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(4);
+  await expect(actionsIn(page, 4)).toHaveCount(1);
+});
+
+test('le bloc « Ajouter à l’étape » n’existe plus : « Voir » n’ajoute rien à la carte', async ({
+  page,
+}, info) => {
+  await setup(page, info.project.name === 'tablette');
+  await page.getByRole('button', { name: 'Étape 1 seule' }).click();
+  await expect(page.locator('[data-add-to-step]')).toHaveCount(0);
 });

@@ -392,13 +392,12 @@ export const fr = {
   'steps.insert': 'Insérer une étape ici',
   'steps.insertAria': 'Insérer une étape avant l’étape {step}',
   'steps.empty.title': 'Étape {step} vide',
-  'steps.empty.text': 'Choisis un outil et dessine ici, ou glisse une action dans cette étape.',
+  'steps.empty.text':
+    'Touche un joueur sur le terrain pour dessiner dans cette étape (l’outil Déplacement est prêt), ou glisse une action ici.',
+  'steps.add': 'Ajouter une étape',
   'steps.empty.remove': 'Retirer l’étape vide',
   'info.stepInserted':
     'Étape {step} insérée : dessine ses actions, les suivantes ont été décalées.',
-  'steps.addTo': 'Ajouter à l’étape {step}',
-  'steps.addHint':
-    'Choisis un outil, puis touche un joueur sur le terrain : l’action ira dans cette étape.',
 } as const;
 
 export type MessageKey = keyof typeof fr;

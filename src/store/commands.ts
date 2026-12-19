@@ -2,7 +2,7 @@
 import { countClampedOnHalf, linkedActions } from '../domain/play';
 import { holderAtStart, possessionIssues } from '../domain/possession';
 import { lastPosition } from '../domain/positions';
-import { defaultStep, hasBallActionAt, resolveStep } from '../domain/steps';
+import { defaultStep, hasBallActionAt, maxStep, resolveStep } from '../domain/steps';
 import { selectionStep, toggleSelection } from '../domain/selection';
 import {
   clampStepView,
@@ -143,11 +143,23 @@ export function toggleBall(playerId: string): void {
  * Tap sur une action. En sélection multiple (ou Maj / Ctrl + clic), elle s'ajoute à la
  * sélection ou s'en retire ; une action d'une autre étape recommence la sélection.
  */
+/** « Ajouter une étape » après la dernière : on l'affiche vide, prête à recevoir des actions. */
+export function addStepAfterLast(): void {
+  const play = usePlayStore.getState().play;
+  const ui = useUiStore.getState();
+  ui.setStepView(maxStep(play) + 1);
+  if (ui.tool === 'select') ui.setTool('move');
+  // setTool ne touche pas la vue sauf « aucune » ; on la remet pour être sûr.
+  useUiStore.getState().setStepView(maxStep(play) + 1);
+}
+
 /** « Insérer une étape » : décale les suivantes et affiche l'étape vide pour y dessiner (règle 48). */
 export function insertStepAt(step: number): void {
   if (!report(usePlayStore.getState().insertStep(step))) return;
   const ui = useUiStore.getState();
   ui.setStepView(step);
+  if (ui.tool === 'select') ui.setTool('move');
+  useUiStore.getState().setStepView(step);
   ui.notify('info.stepInserted', { step }, 'info');
 }
 

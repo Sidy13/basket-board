@@ -326,43 +326,18 @@ div.ghost::after {
   color: var(--text-muted);
 }
 
-/* Étape affichée seule : ajouter une action dedans. */
-.add {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  border-radius: 8px;
-  background: #fef3c7;
+/* Ajouter une étape après la dernière. */
+.addStep {
+  align-self: center;
+  height: 30px;
+  padding: 0 14px;
+  border: 1px dashed var(--border);
+  border-radius: 15px;
+  background: rgb(255 255 255 / 0.45);
+  color: var(--text-muted);
+  font: 600 0.76rem/1 var(--font);
 }
-.addTitle {
-  font: 700 0.72rem/1 var(--font);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #92400e;
-}
-.addTools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 6px;
-}
-.addTool {
-  height: 28px;
-  min-width: 44px;
-  padding: 0 9px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--surface);
+.addStep:hover {
+  border-color: var(--accent-strong);
   color: var(--text);
-  font: 600 0.74rem/1 var(--font);
-}
-.addTool[aria-pressed='true'] {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--surface);
-}
-.addHint {
-  font-size: 0.72rem;
-  line-height: 1.35;
-  color: #78350f;
 }
