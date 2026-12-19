@@ -117,3 +117,24 @@ test('au doigt : glisser la poignée passe l’action dans une autre étape', as
   await expect(rows(page)).toHaveCount(2);
   await expect(actionsIn(page, 1)).toHaveCount(2);
 });
+
+test('pendant le glisser, une copie transparente de l’action suit le pointeur', async ({
+  page,
+}, info) => {
+  await setup(page, info.project.name === 'tablette');
+  const from = await middle(gripOf(page, 3));
+  const to = await middle(actionsIn(page, 1).first());
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 2, from.y + 14, { steps: 3 });
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  const ghost = page.locator('[data-drag-ghost]');
+  await expect(ghost).toBeVisible();
+  expect(Number(await ghost.evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1);
+  const b = (await ghost.boundingBox())!;
+  expect(Math.abs(b.x + 24 - to.x)).toBeLessThan(6);
+  expect(Math.abs(b.y + 17 - to.y)).toBeLessThan(6);
+  await page.screenshot({ path: `test-results/step-drag-ghost-${info.project.name}.png` });
+  await page.mouse.up();
+  await expect(ghost).toHaveCount(0);
+});

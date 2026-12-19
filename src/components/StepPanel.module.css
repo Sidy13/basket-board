@@ -256,3 +256,38 @@
   border-style: solid;
   color: var(--text);
 }
+
+/* Copie de l'action qui suit le pointeur : un peu transparente, sans capter le toucher. */
+div.ghost {
+  position: fixed;
+  z-index: 60;
+  opacity: 0.7;
+  pointer-events: none;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.3);
+  transform: rotate(-1.5deg);
+}
+div.ghost::after {
+  display: none;
+}
+/* Repère d'insertion : plus épais, avec des pastilles aux extrémités pour bien le voir. */
+.dropLine {
+  position: relative;
+  height: 6px;
+  margin: -9px 0;
+}
+.dropLine::before,
+.dropLine::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-strong);
+}
+.dropLine::before {
+  left: -4px;
+}
+.dropLine::after {
+  right: -4px;
+}

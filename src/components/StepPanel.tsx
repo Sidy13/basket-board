@@ -5,6 +5,7 @@ import { dropAction, focusAction } from '../store/commands';
 import { Icon } from './Icon';
 import { StepNote } from './StepNote';
 import type { ActionType } from '../domain/types';
+import { createPortal } from 'react-dom';
 import { Fragment, useState, type PointerEvent } from 'react';
 import { usePlayStore } from '../store/playStore';
 import { useUiStore } from '../store/uiStore';
@@ -28,6 +29,10 @@ interface Drag {
   id: string;
   /** Étape visée (la prochaine, encore vide, pour une nouvelle étape) et rang parmi les autres actions. */
   over: { step: number; index: number } | null;
+  /** Position du pointeur et copie de l'action, pour la montrer sous le doigt pendant le glisser. */
+  x: number;
+  y: number;
+  ghost: { html: string; width: number; className: string };
 }
 
 /** Cible sous le doigt : carte d'étape (ou zone « nouvelle étape ») et rang d'insertion. */
@@ -58,7 +63,13 @@ export function StepPanel() {
     const grip = e.currentTarget;
     const scroller = grip.closest<HTMLElement>('aside');
     grip.setPointerCapture(e.pointerId);
-    setDrag({ id, over: null });
+    const source = grip.closest('button');
+    const ghost = {
+      html: source?.innerHTML ?? '',
+      width: source?.getBoundingClientRect().width ?? 180,
+      className: source?.className ?? '',
+    };
+    setDrag({ id, over: null, x: e.clientX, y: e.clientY, ghost });
     const move = (ev: globalThis.PointerEvent) => {
       // Défilement automatique près des bords de la colonne.
       if (scroller) {
@@ -66,7 +77,13 @@ export function StepPanel() {
         if (ev.clientY < r.top + 40) scroller.scrollTop -= 12;
         else if (ev.clientY > r.bottom - 40) scroller.scrollTop += 12;
       }
-      setDrag({ id, over: dropTarget(ev.clientX, ev.clientY, id) });
+      setDrag({
+        id,
+        over: dropTarget(ev.clientX, ev.clientY, id),
+        x: ev.clientX,
+        y: ev.clientY,
+        ghost,
+      });
     };
     const end = (ev: globalThis.PointerEvent, drop: boolean) => {
       grip.removeEventListener('pointermove', move);
@@ -188,6 +205,17 @@ export function StepPanel() {
           </li>
         ))}
       </ol>
+      {drag &&
+        createPortal(
+          <div
+            className={`${drag.ghost.className} ${styles.ghost}`}
+            aria-hidden="true"
+            data-drag-ghost=""
+            style={{ width: drag.ghost.width, left: drag.x - 24, top: drag.y - 17 }}
+            dangerouslySetInnerHTML={{ __html: drag.ghost.html }}
+          />,
+          document.body,
+        )}
       {drag && (
         <div
           className={`${styles.newStep} ${drag.over?.step === maxStep(play) + 1 ? styles.dropping : ''}`}
