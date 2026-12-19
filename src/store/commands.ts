@@ -143,6 +143,11 @@ export function toggleBall(playerId: string): void {
  * Tap sur une action. En sélection multiple (ou Maj / Ctrl + clic), elle s'ajoute à la
  * sélection ou s'en retire ; une action d'une autre étape recommence la sélection.
  */
+/** Glisser-déposer dans la liste des étapes : nouvelle étape et/ou nouvelle place (règle 47). */
+export function dropAction(actionId: string, step: number, index: number): void {
+  report(usePlayStore.getState().moveAction(actionId, step, index));
+}
+
 export function pickAction(actionId: string, additive = false): void {
   const { play } = usePlayStore.getState();
   const ui = useUiStore.getState();

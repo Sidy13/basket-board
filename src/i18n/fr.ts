@@ -60,7 +60,8 @@ export const fr = {
   'screen.angleHint':
     'Angle : {angle}°. Tu peux aussi faire glisser la poignée ronde au bout de la barre, sur le terrain.',
   'screen.handle': 'Tourner la barre d’écran',
-  'steps.hint': 'Touche une étape pour la voir seule, ou une action pour la modifier.',
+  'steps.hint':
+    'Touche une étape pour la voir seule, ou une action pour la modifier. Glisse ⠿ pour la déplacer ou la passer dans une autre étape.',
   'steps.step': 'Étape {step}',
   'steps.showOnly': 'Voir',
   'steps.showAll': 'Tout',
@@ -386,6 +387,8 @@ export const fr = {
   'tour.task.play.waiting': 'Touchez « Lecture » pour continuer.',
   'tour.task.play.off': 'Touchez « Lecture » pour continuer.',
   'tour.task.play.done': 'C’est parti ! Regardez le système se jouer, puis continuez.',
+  'steps.grip': 'Déplacer l’action {name}',
+  'steps.newStep': 'Déposer ici pour créer une nouvelle étape',
 } as const;
 
 export type MessageKey = keyof typeof fr;

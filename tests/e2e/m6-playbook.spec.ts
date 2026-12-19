@@ -241,7 +241,7 @@ test('export PDF de l’ardoise courante et export vidéo de la lecture', async 
     .click();
   await expect(page.getByRole('dialog', { name: /Enregistrement de la vidéo/ })).toBeVisible();
   const video = await downloadPromise;
-  expect(video.suggestedFilename()).toMatch(/^systeme\.(webm|mp4)$/);
+  expect(video.suggestedFilename()).toMatch(/^systeme_with_curves\.(webm|mp4)$/);
   const bytes = await readFile(await video.path());
   expect(bytes.length).toBeGreaterThan(2000);
   await expect(page.getByText('Vidéo exportée.')).toBeVisible();

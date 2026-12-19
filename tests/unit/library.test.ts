@@ -257,3 +257,12 @@ describe('Brouillon et préférences', () => {
     expect(loadPrefs(storage)).toEqual({ tokenStyle: 'crosses' });
   });
 });
+
+describe('Nom du fichier vidéo', () => {
+  it('distingue l’export avec et sans les courbes', async () => {
+    const { videoFileName } = await import('../../src/persistence/exporters');
+    expect(videoFileName('Horns Élan', 'mp4', true)).toBe('horns-elan_with_curves.mp4');
+    expect(videoFileName('Horns Élan', 'webm', false)).toBe('horns-elan_without_curves.webm');
+    expect(videoFileName('', 'mp4', true)).toBe('systeme_with_curves.mp4');
+  });
+});

@@ -13,6 +13,15 @@ export function fileName(title: string, ext: string): string {
   return `${base || 'systeme'}.${ext}`;
 }
 
+/**
+ * Nom du fichier vidéo : « titre_with_curves.mp4 » avec les courbes, « titre_without_curves.mp4 »
+ * sans, pour distinguer les deux exports d'un même système.
+ */
+export function videoFileName(title: string, ext: string, showCurves: boolean): string {
+  const base = fileName(title, ext).slice(0, -(ext.length + 1));
+  return `${base}_${showCurves ? 'with' : 'without'}_curves.${ext}`;
+}
+
 export function download(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

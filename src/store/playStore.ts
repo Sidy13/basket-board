@@ -13,6 +13,7 @@ import {
   removePlayer,
   setActionStep,
   setActionsStep,
+  moveAction,
   setBallHolder,
   setCourtType,
   setScreenBarAngle,
@@ -47,6 +48,8 @@ interface PlayState {
   /** Plusieurs actions à la fois : une seule entrée dans l'historique (annulable d'un coup). */
   removeActions: (actionIds: string[]) => CommandResult;
   setActionsStep: (actionIds: string[], step: number) => CommandResult;
+  /** Glisser-déposer : étape et position dans l'étape (règle 47). */
+  moveAction: (actionId: string, step: number, index: number) => CommandResult;
   setBallHolder: (playerId: string | null) => CommandResult;
   setScreenTarget: (actionId: string, targetId: string | null) => CommandResult;
   setScreenBarAngle: (actionId: string, degrees: number) => CommandResult;
@@ -94,6 +97,7 @@ export const usePlayStore = create<PlayState>((set, get) => {
     setActionStep: (actionId, step) => apply(setActionStep(get().play, actionId, step)),
     removeActions: (ids) => apply(removeActions(get().play, ids)),
     setActionsStep: (ids, step) => apply(setActionsStep(get().play, ids, step)),
+    moveAction: (id, step, index) => apply(moveAction(get().play, id, step, index)),
     setBallHolder: (playerId) => apply(setBallHolder(get().play, playerId)),
     setScreenTarget: (actionId, targetId) => apply(setScreenTarget(get().play, actionId, targetId)),
     setScreenBarAngle: (actionId, degrees) =>

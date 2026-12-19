@@ -1,10 +1,11 @@
 import { possessionIssues } from '../domain/possession';
-import { stepGroups, stepNote } from '../domain/steps';
+import { maxStep, stepGroups, stepNote } from '../domain/steps';
 import { clampStepView } from '../domain/stepView';
-import { focusAction } from '../store/commands';
+import { dropAction, focusAction } from '../store/commands';
 import { Icon } from './Icon';
 import { StepNote } from './StepNote';
 import type { ActionType } from '../domain/types';
+import { Fragment, useState, type PointerEvent } from 'react';
 import { usePlayStore } from '../store/playStore';
 import { useUiStore } from '../store/uiStore';
 import { t } from '../i18n';
@@ -23,7 +24,67 @@ const GLYPH: Record<ActionType, string> = {
  * Liste des étapes (colonne de droite) : un tap sur l'en-tête n'affiche que cette étape (un
  * second tap réaffiche tout), un tap sur une action la sélectionne. Puis les incohérences.
  */
+interface Drag {
+  id: string;
+  /** Étape visée (la prochaine, encore vide, pour une nouvelle étape) et rang parmi les autres actions. */
+  over: { step: number; index: number } | null;
+}
+
+/** Cible sous le doigt : carte d'étape (ou zone « nouvelle étape ») et rang d'insertion. */
+function dropTarget(x: number, y: number, draggedId: string): Drag['over'] {
+  for (const el of document.elementsFromPoint(x, y)) {
+    const row = el.closest<HTMLElement>('[data-drop-step]');
+    if (!row) continue;
+    const step = Number(row.dataset.dropStep);
+    const items = [...row.querySelectorAll<HTMLElement>('[data-step-action]')].filter(
+      (b) => b.dataset.stepAction !== draggedId,
+    );
+    const index = items.filter((b) => {
+      const r = b.getBoundingClientRect();
+      return y > r.top + r.height / 2;
+    }).length;
+    return { step, index };
+  }
+  return null;
+}
+
 export function StepPanel() {
+  const [drag, setDrag] = useState<Drag | null>(null);
+  /** Après un glisser, le « click » qui suit ne doit pas sélectionner l'action. */
+  const [justDragged, setJustDragged] = useState(false);
+
+  const startGrip = (e: PointerEvent<HTMLElement>, id: string) => {
+    e.stopPropagation();
+    const grip = e.currentTarget;
+    const scroller = grip.closest<HTMLElement>('aside');
+    grip.setPointerCapture(e.pointerId);
+    setDrag({ id, over: null });
+    const move = (ev: globalThis.PointerEvent) => {
+      // Défilement automatique près des bords de la colonne.
+      if (scroller) {
+        const r = scroller.getBoundingClientRect();
+        if (ev.clientY < r.top + 40) scroller.scrollTop -= 12;
+        else if (ev.clientY > r.bottom - 40) scroller.scrollTop += 12;
+      }
+      setDrag({ id, over: dropTarget(ev.clientX, ev.clientY, id) });
+    };
+    const end = (ev: globalThis.PointerEvent, drop: boolean) => {
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', up);
+      grip.removeEventListener('pointercancel', cancel);
+      const over = drop ? dropTarget(ev.clientX, ev.clientY, id) : null;
+      setDrag(null);
+      setJustDragged(true);
+      setTimeout(() => setJustDragged(false), 0);
+      if (over) dropAction(id, over.step, over.index);
+    };
+    const up = (ev: globalThis.PointerEvent) => end(ev, true);
+    const cancel = (ev: globalThis.PointerEvent) => end(ev, false);
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up);
+    grip.addEventListener('pointercancel', cancel);
+  };
+
   const play = usePlayStore((s) => s.play);
   const selectedActionIds = useUiStore((s) => s.selectedActionIds);
   const setStepView = useUiStore((s) => s.setStepView);
@@ -50,7 +111,11 @@ export function StepPanel() {
       {groups.length > 0 && <p className={styles.hint}>{t('steps.hint')}</p>}
       <ol className={styles.list}>
         {groups.map((g) => (
-          <li key={g.step} className={styles.row}>
+          <li
+            key={g.step}
+            className={`${styles.row} ${drag?.over?.step === g.step ? styles.dropping : ''}`}
+            data-drop-step={g.step}
+          >
             <button
               type="button"
               className={`tap ${styles.step}`}
@@ -68,7 +133,9 @@ export function StepPanel() {
             </button>
             <StepNote step={g.step} note={stepNote(play, g.step)} />
             <div className={styles.actions}>
-              {g.actions.map((a) => {
+              {g.actions.map((a, position) => {
+                const others = g.actions.filter((x) => x.id !== drag?.id);
+                const mark = drag?.over?.step === g.step && others[drag.over.index]?.id === a.id;
                 const p = playerOf.get(a.playerId);
                 const label =
                   a.type === 'pass'
@@ -78,29 +145,57 @@ export function StepPanel() {
                       })
                     : (p?.position ?? '?');
                 return (
-                  <button
-                    key={a.id}
-                    type="button"
-                    className={`tap ${styles.action} ${p ? styles[p.teamId] : ''} ${invalid.has(a.id) ? styles.invalid : ''}`}
-                    aria-pressed={selectedActionIds.includes(a.id)}
-                    title={t(`action.${a.type}`)}
-                    onClick={(e) => focusAction(a.id, e.shiftKey || e.ctrlKey || e.metaKey)}
-                  >
-                    <span className={styles.glyph} aria-hidden="true">
-                      {GLYPH[a.type]}
-                    </span>
-                    <span className={styles.who}>{label}</span>
-                    <span className={styles.kind}>{t(`action.${a.type}`)}</span>
-                    <span className={styles.chevron} aria-hidden="true">
-                      ›
-                    </span>
-                  </button>
+                  <Fragment key={a.id}>
+                    {mark && <div className={styles.dropLine} aria-hidden="true" />}
+                    <button
+                      type="button"
+                      data-step-action={a.id}
+                      data-position={position}
+                      className={`tap ${styles.action} ${p ? styles[p.teamId] : ''} ${invalid.has(a.id) ? styles.invalid : ''} ${drag?.id === a.id ? styles.dragged : ''}`}
+                      aria-pressed={selectedActionIds.includes(a.id)}
+                      title={t(`action.${a.type}`)}
+                      onClick={(e) => {
+                        if (!justDragged) focusAction(a.id, e.shiftKey || e.ctrlKey || e.metaKey);
+                      }}
+                    >
+                      <span
+                        className={styles.grip}
+                        role="img"
+                        data-grip={a.id}
+                        aria-label={t('steps.grip', { name: `${t(`action.${a.type}`)} ${label}` })}
+                        onPointerDown={(e) => startGrip(e, a.id)}
+                      >
+                        ⠿
+                      </span>
+                      <span className={styles.glyph} aria-hidden="true">
+                        {GLYPH[a.type]}
+                      </span>
+                      <span className={styles.who}>{label}</span>
+                      <span className={styles.kind}>{t(`action.${a.type}`)}</span>
+                      <span className={styles.chevron} aria-hidden="true">
+                        ›
+                      </span>
+                    </button>
+                    {drag?.over?.step === g.step &&
+                      drag.over.index >= others.length &&
+                      position === g.actions.length - 1 && (
+                        <div className={styles.dropLine} aria-hidden="true" />
+                      )}
+                  </Fragment>
                 );
               })}
             </div>
           </li>
         ))}
       </ol>
+      {drag && (
+        <div
+          className={`${styles.newStep} ${drag.over?.step === maxStep(play) + 1 ? styles.dropping : ''}`}
+          data-drop-step={maxStep(play) + 1}
+        >
+          {t('steps.newStep')}
+        </div>
+      )}
       {issues.length > 0 && (
         <div className={styles.issues} role="alert">
           <h3 className={styles.issuesTitle}>{t('steps.issues')}</h3>

@@ -2,7 +2,7 @@
 import { buildTimeline } from '../domain/timeline';
 import type { Play } from '../domain/types';
 import { t } from '../i18n';
-import { download, fileName } from '../persistence/exporters';
+import { download, videoFileName } from '../persistence/exporters';
 import {
   recordVideo,
   VideoAbortedError,
@@ -136,7 +136,7 @@ export async function exportCurrentVideo(): Promise<void> {
       onProgress: (progress) => useExportStore.setState({ progress }),
       signal: controller.signal,
     });
-    download(blob, fileName(play.title, videoExtension(type)));
+    download(blob, videoFileName(play.title, videoExtension(type), showCurves));
     notify('video.done', undefined, 'info');
   } catch (e) {
     if (!(e instanceof VideoAbortedError)) notify('video.error');

@@ -157,6 +157,49 @@ export function setActionsStep(
 }
 
 /**
+ * Glisser-déposer d'une action (règle 47) : la place à l'étape `step`, à la position `index`
+ * parmi les autres actions de cette étape (0 = en premier ; au-delà du nombre : en dernier).
+ * Change l'étape et/ou l'ordre d'affichage. Même contrôles que setActionsStep : un conflit
+ * (règles 5 et 17) ou une incohérence de possession refuse le déplacement.
+ */
+export function moveAction(
+  play: Play,
+  actionId: string,
+  step: number,
+  index: number,
+): Result<Play> {
+  const action = play.actions.find((a) => a.id === actionId);
+  if (!action) return fail('UNKNOWN_ACTION');
+  if (!isValidStep(step)) return fail('INVALID_STEP');
+  const others = play.actions.filter((a) => a.id !== actionId);
+  if (
+    action.step !== step &&
+    isStepTaken({ ...play, actions: others }, action.type, action.playerId, step)
+  ) {
+    return fail(isPathAction(action) ? 'STEP_CONFLICT' : 'PASS_CONFLICT');
+  }
+  const inStep = others.filter((a) => a.step === step);
+  const at = Math.max(0, Math.min(Math.floor(index), inStep.length));
+  // Position dans la liste globale : avant la première action restante de l'étape, ou après la dernière.
+  const before = inStep[at];
+  const position = before
+    ? others.indexOf(before)
+    : inStep.length > 0
+      ? others.indexOf(inStep[inStep.length - 1]!) + 1
+      : others.length;
+  const actions = [...others.slice(0, position), { ...action, step }, ...others.slice(position)];
+  if (
+    actions.every(
+      (a, i) =>
+        a === play.actions[i] || (a.id === play.actions[i]?.id && a.step === play.actions[i]?.step),
+    )
+  ) {
+    return ok(play);
+  }
+  return guardPossession(play, finalize({ ...play, actions }));
+}
+
+/**
  * Règle 6 : désigne le porteur initial (un attaquant), ou personne. Les déplacements sont
  * requalifiés (dribble ou non) ; les passes devenues incohérentes ne sont pas supprimées :
  * elles sont signalées par possessionIssues.
