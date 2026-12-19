@@ -157,6 +157,31 @@ export function setActionsStep(
 }
 
 /**
+ * Règle 48 : insère une étape vide au numéro `step` (« Insérer une étape »). Les actions des étapes
+ * >= step passent à l'étape suivante, notes comprises ; le numéro `step` reste libre pour y dessiner.
+ * L'étape vide n'est pas stockée : elle disparaît à la prochaine normalisation (règle 13) si on n'y
+ * met rien, et n'est jamais enregistrée (la forme canonique est normalisée).
+ */
+export function insertStep(play: Play, step: number): Result<Play> {
+  if (!isValidStep(step)) return fail('INVALID_STEP');
+  if (!play.actions.some((a) => a.step >= step)) return fail('INVALID_STEP');
+  // Le numéro est déjà libre (étape vide en attente) : rien à décaler.
+  if (!play.actions.some((a) => a.step === step)) return ok(play);
+  return ok({
+    ...play,
+    actions: play.actions.map((a) => (a.step >= step ? { ...a, step: a.step + 1 } : a)),
+    ...(play.stepNotes
+      ? { stepNotes: play.stepNotes.map((n) => (n.step >= step ? { ...n, step: n.step + 1 } : n)) }
+      : {}),
+  });
+}
+
+/** Retire les étapes vides en attente (règle 13) : renumérote 1, 2, 3... */
+export function removeEmptySteps(play: Play): Play {
+  return normalizeSteps(play);
+}
+
+/**
  * Glisser-déposer d'une action (règle 47) : la place à l'étape `step`, à la position `index`
  * parmi les autres actions de cette étape (0 = en premier ; au-delà du nombre : en dernier).
  * Change l'étape et/ou l'ordre d'affichage. Même contrôles que setActionsStep : un conflit

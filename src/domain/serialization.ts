@@ -3,6 +3,7 @@
 // (règles 7, 8, 17) reste acceptée car elle est signalée à l'écran, pas bloquante.
 import { validatePlay } from './rules';
 import { isBarAngle } from './screenAngle';
+import { normalizeSteps } from './steps';
 import {
   POSITIONS,
   TEAM_IDS,
@@ -175,7 +176,9 @@ function canonicalPlayer(p: Player): Player {
   };
 }
 
-export function canonical(play: Play): Play {
+export function canonical(raw: Play): Play {
+  // Une étape vide en attente (règle 48) n'est jamais écrite : forme sans trou (règle 13).
+  const play = normalizeSteps(raw);
   return {
     schemaVersion: SCHEMA_VERSION,
     id: play.id,

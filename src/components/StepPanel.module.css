@@ -291,3 +291,78 @@ div.ghost::after {
 .dropLine::after {
   right: -4px;
 }
+
+/* Insérer une étape : un bouton discret entre deux cartes. */
+.insertItem {
+  display: flex;
+  justify-content: center;
+}
+/* Pendant un glisser, ces boutons ne doivent pas intercepter le dépôt. */
+.insertItem.passive {
+  pointer-events: none;
+  opacity: 0.4;
+}
+.insert {
+  height: 24px;
+  padding: 0 10px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-muted);
+  font: 600 0.7rem/1 var(--font);
+}
+.insert:hover {
+  border-color: var(--accent-strong);
+  color: var(--text);
+}
+.emptyRow {
+  border-style: dashed;
+}
+.emptyText {
+  margin: 0;
+  padding: 0 6px;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+/* Étape affichée seule : ajouter une action dedans. */
+.add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #fef3c7;
+}
+.addTitle {
+  font: 700 0.72rem/1 var(--font);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #92400e;
+}
+.addTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 6px;
+}
+.addTool {
+  height: 28px;
+  min-width: 44px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 0.74rem/1 var(--font);
+}
+.addTool[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface);
+}
+.addHint {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: #78350f;
+}

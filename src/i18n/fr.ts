@@ -389,6 +389,16 @@ export const fr = {
   'tour.task.play.done': 'C’est parti ! Regardez le système se jouer, puis continuez.',
   'steps.grip': 'Déplacer l’action {name}',
   'steps.newStep': 'Déposer ici pour créer une nouvelle étape',
+  'steps.insert': 'Insérer une étape ici',
+  'steps.insertAria': 'Insérer une étape avant l’étape {step}',
+  'steps.empty.title': 'Étape {step} vide',
+  'steps.empty.text': 'Choisis un outil et dessine ici, ou glisse une action dans cette étape.',
+  'steps.empty.remove': 'Retirer l’étape vide',
+  'info.stepInserted':
+    'Étape {step} insérée : dessine ses actions, les suivantes ont été décalées.',
+  'steps.addTo': 'Ajouter à l’étape {step}',
+  'steps.addHint':
+    'Choisis un outil, puis touche un joueur sur le terrain : l’action ira dans cette étape.',
 } as const;
 
 export type MessageKey = keyof typeof fr;

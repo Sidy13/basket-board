@@ -143,6 +143,14 @@ export function toggleBall(playerId: string): void {
  * Tap sur une action. En sélection multiple (ou Maj / Ctrl + clic), elle s'ajoute à la
  * sélection ou s'en retire ; une action d'une autre étape recommence la sélection.
  */
+/** « Insérer une étape » : décale les suivantes et affiche l'étape vide pour y dessiner (règle 48). */
+export function insertStepAt(step: number): void {
+  if (!report(usePlayStore.getState().insertStep(step))) return;
+  const ui = useUiStore.getState();
+  ui.setStepView(step);
+  ui.notify('info.stepInserted', { step }, 'info');
+}
+
 /** Glisser-déposer dans la liste des étapes : nouvelle étape et/ou nouvelle place (règle 47). */
 export function dropAction(actionId: string, step: number, index: number): void {
   report(usePlayStore.getState().moveAction(actionId, step, index));

@@ -14,6 +14,8 @@ import {
   setActionStep,
   setActionsStep,
   moveAction,
+  insertStep,
+  removeEmptySteps,
   setBallHolder,
   setCourtType,
   setScreenBarAngle,
@@ -48,6 +50,10 @@ interface PlayState {
   /** Plusieurs actions à la fois : une seule entrée dans l'historique (annulable d'un coup). */
   removeActions: (actionIds: string[]) => CommandResult;
   setActionsStep: (actionIds: string[], step: number) => CommandResult;
+  /** Insère une étape vide au numéro donné (règle 48). */
+  insertStep: (step: number) => CommandResult;
+  /** Retire les étapes vides en attente. */
+  removeEmptySteps: () => void;
   /** Glisser-déposer : étape et position dans l'étape (règle 47). */
   moveAction: (actionId: string, step: number, index: number) => CommandResult;
   setBallHolder: (playerId: string | null) => CommandResult;
@@ -97,6 +103,8 @@ export const usePlayStore = create<PlayState>((set, get) => {
     setActionStep: (actionId, step) => apply(setActionStep(get().play, actionId, step)),
     removeActions: (ids) => apply(removeActions(get().play, ids)),
     setActionsStep: (ids, step) => apply(setActionsStep(get().play, ids, step)),
+    insertStep: (step) => apply(insertStep(get().play, step)),
+    removeEmptySteps: () => commit(removeEmptySteps(get().play)),
     moveAction: (id, step, index) => apply(moveAction(get().play, id, step, index)),
     setBallHolder: (playerId) => apply(setBallHolder(get().play, playerId)),
     setScreenTarget: (actionId, targetId) => apply(setScreenTarget(get().play, actionId, targetId)),
