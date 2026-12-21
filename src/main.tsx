@@ -5,6 +5,7 @@ import { initPwa } from './pwa/register';
 import { initPersistence } from './store/libraryCommands';
 import { openSharedLink } from './store/shareCommands';
 import { initTutorial } from './store/tutorialCommands';
+import '@fontsource-variable/archivo';
 import './global.css';
 
 const root = document.getElementById('root');

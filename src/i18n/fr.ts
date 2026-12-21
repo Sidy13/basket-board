@@ -61,7 +61,7 @@ export const fr = {
     'Angle : {angle}°. Tu peux aussi faire glisser la poignée ronde au bout de la barre, sur le terrain.',
   'screen.handle': 'Tourner la barre d’écran',
   'steps.hint':
-    'Touche une étape pour la voir seule, ou une action pour la modifier. Glisse ⠿ pour la déplacer ou la passer dans une autre étape.',
+    'Touche une étape pour la voir seule, ou une action pour la modifier. Glisse la poignée pour la déplacer ou la passer dans une autre étape.',
   'steps.step': 'Étape {step}',
   'steps.showOnly': 'Voir',
   'steps.showAll': 'Tout',

@@ -312,6 +312,7 @@ basket-board/
 │   │   ├── StepBadge.tsx
 │   │   ├── Toolbar.tsx        # En-tête : application et actions en haut, outils de dessin dessous
 │   │   ├── Icon.tsx           # Icônes au trait de l'interface (SVG, décoratives)
+│   │   ├── Logo.tsx           # Logo : ballon tracé à la craie (même dessin que public/icons/icon.svg)
 │   │   ├── PlayerPalette.tsx
 │   │   ├── StepPanel.tsx      # Colonne de droite : étapes (cartes cliquables), notes, incohérences à corriger
 │   │   ├── StepNote.tsx       # Note d'une étape : ajouter, modifier, effacer (règle 46)
@@ -1353,6 +1354,7 @@ Réglage d'affichage (`uiStore.stepView` : `'all' | 'none' | n`), absent du mod�
 - **Messages** (`Toast`) : sous l'en-tête et transparents au toucher (`pointer-events: none`), pour ne jamais bloquer un bouton ; ils disparaissent seuls après 3,5 s.
 - La liste des étapes **montre qu'on peut cliquer** : phrase d'aide, une carte par étape avec un en-tête « Étape n · Voir » (« Tout » quand elle est affichée seule), et chaque action en bouton pleine largeur avec son type et un chevron.
 - Nom de l'application affiché : **Basket Board** (en-tête, titre d'onglet, nom de l'application installée).
+- **Direction artistique « bleu roi »** : barre bleu roi, action principale orange ballon (texte encre), terrain érable sur fond gris clair neutre, attaque bleu vif, défense en anneau rouge. Police Archivo (paquet `@fontsource-variable/archivo`, embarquée : elle marche hors ligne), un seul rayon (`--radius`, 6 px) et des ombres communes (`--shadow-soft`, `--shadow-float`). Toutes les couleurs passent par les variables de `global.css` : pas de valeur isolée dans un module. Le logo est un symbole seul (ballon à la craie), jamais le nom de l'application. Les icônes sont dessinées (`Icon.tsx`), pas des caractères Unicode. L'étape affichée seule prend la teinte de la barre (`--chrome-tint`).
 - En-tête sur **deux lignes**. En haut, tout aligné à gauche : l'application, « Hors ligne » / « Installer », les actions **Bibliothèque** et **Enregistrer**, puis le titre du système (point orange si modifié). En dessous : outils, « Même étape », annuler / rétablir, puis à droite le terrain et « Effacer tout ».
 - **Un style par famille**, pour ne pas les confondre : bouton d'action (contour, ou fond orange pour l'action principale), outil de dessin (réglette avec pastille claire et icône), mode activable (interrupteur), réglage du terrain (onglets soulignés), action destructive (texte rouge discret). Même logique dans la bibliothèque : onglets soulignés, boutons compacts, formats d'export accolés sous « Exporter », **« Importer JSON » mis en évidence** (bouton orange clair avec icône), actions secondaires en texte.
 - Sous 960 px de large, les icônes des outils et le libellé « Effacer tout » sont masqués (l'icône corbeille et le nom accessible restent).

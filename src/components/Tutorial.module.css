@@ -23,7 +23,7 @@
 .ring {
   position: fixed;
   border: 2px solid var(--accent);
-  border-radius: 10px;
+  border-radius: var(--radius);
   pointer-events: none;
 }
 
@@ -36,7 +36,7 @@
   pointer-events: none;
 }
 .guideRing {
-  fill: rgb(245 158 11 / 0.18);
+  fill: rgb(232 119 46 / 0.18);
   stroke: var(--accent);
   stroke-width: 3;
   stroke-dasharray: 8 6;
@@ -75,10 +75,10 @@
   gap: 8px;
   width: min(330px, calc(100vw - 20px));
   padding: 16px 16px 12px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 12px 36px rgb(0 0 0 / 0.35);
+  box-shadow: var(--shadow-float);
 }
 /* Bulle posée sur le terrain : on peut toucher le terrain à travers son texte (jeton glissé,
    tracé), seuls ses boutons captent. */
@@ -144,7 +144,7 @@
 .next {
   height: 30px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   font: 600 0.8rem/1 var(--font);
   white-space: nowrap;
 }
@@ -164,8 +164,8 @@
 .next {
   min-width: 70px;
   border: 1px solid var(--accent-strong);
-  background: var(--accent-strong);
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-text);
 }
 .next:hover:not(:disabled) {
   filter: brightness(1.06);
@@ -183,7 +183,7 @@
   gap: 7px;
   margin: 0;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--backdrop);
   font: 600 0.8rem/1.35 var(--font);
   color: var(--text);
@@ -195,11 +195,11 @@
   color: var(--accent-strong);
 }
 .ok {
-  background: #dcfce7;
-  color: #14532d;
+  background: var(--success-soft);
+  color: var(--success-ink);
 }
 .ok .mark {
-  color: #15803d;
+  color: var(--success-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

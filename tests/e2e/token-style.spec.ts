@@ -31,7 +31,7 @@ test('affichage des joueurs en croix, puis retour aux postes', async ({ page }, 
   await expect(page.locator('[data-player-id] text')).toHaveCount(0);
   // Bleu pour l'attaque, rouge pour la défense.
   const strokes = await crosses.evaluateAll((els) => els.map((el) => getComputedStyle(el).stroke));
-  expect(strokes).toEqual(['rgb(29, 78, 216)', 'rgb(220, 38, 38)']);
+  expect(strokes).toEqual(['rgb(45, 107, 234)', 'rgb(215, 38, 61)']);
 
   // Une croix reste une poignée de tracé.
   await page.getByRole('radio', { name: 'Déplacement' }).click();

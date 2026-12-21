@@ -14,27 +14,26 @@
 }
 .toolRow {
   column-gap: 14px;
-  background: rgb(0 0 0 / 0.22);
+  background: var(--chrome-well);
 }
 .spacer {
   flex: 1;
 }
 
 /* --- Ligne du haut : application, système en cours, actions ------------------------- */
+/* Le logo est le ballon à la craie ; le nom est écrit à côté en texte simple. */
 .brand {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   margin: 0;
-  font-size: 0.8rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.95rem;
+  font-weight: 700;
   white-space: nowrap;
 }
 .logo {
   display: flex;
-  color: var(--accent);
+  color: var(--chrome-text);
 }
 .system {
   display: flex;
@@ -42,7 +41,7 @@
   gap: 7px;
   min-width: 0;
   padding-left: 12px;
-  border-left: 1px solid rgb(255 255 255 / 0.18);
+  border-left: 1px solid var(--chrome-line);
 }
 .systemName {
   max-width: 260px;
@@ -51,7 +50,7 @@
   white-space: nowrap;
   font-size: 0.9rem;
   font-weight: 400;
-  color: rgb(255 255 255 / 0.78);
+  color: var(--chrome-muted);
 }
 .dirty {
   flex: none;
@@ -62,9 +61,9 @@
 }
 .offline {
   padding: 4px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--accent);
-  color: #1f2a37;
+  color: var(--accent-text);
   font: 700 0.7rem/1 var(--font);
   white-space: nowrap;
 }
@@ -78,24 +77,24 @@
   height: 32px;
   padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius);
   font: 650 0.8rem/1 var(--font);
   white-space: nowrap;
 }
 .primary {
   background: var(--accent);
-  color: #1f2a37;
+  color: var(--accent-text);
 }
 .primary:hover:not(:disabled) {
-  background: #fbbf24;
+  background: var(--accent-strong);
 }
 .secondary {
-  border-color: rgb(255 255 255 / 0.3);
+  border-color: var(--chrome-line);
   background: transparent;
   color: inherit;
 }
 .secondary:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.1);
+  background: var(--chrome-hover);
 }
 
 /* Tutoriel : un « ? » discret, tout à droite de la ligne du haut. */
@@ -106,13 +105,13 @@
   height: 28px;
   margin-left: auto;
   padding: 0;
-  border: 1px solid rgb(255 255 255 / 0.28);
+  border: 1px solid var(--chrome-line);
   border-radius: 50%;
   background: transparent;
-  color: rgb(255 255 255 / 0.7);
+  color: var(--chrome-muted);
 }
 .help:hover {
-  background: rgb(255 255 255 / 0.1);
+  background: var(--chrome-hover);
   color: var(--chrome-text);
 }
 
@@ -121,8 +120,8 @@
 .tools {
   display: flex;
   padding: 2px;
-  border-radius: 9px;
-  background: rgb(255 255 255 / 0.09);
+  border-radius: var(--radius);
+  background: var(--chrome-well);
 }
 .tool {
   display: inline-flex;
@@ -134,9 +133,9 @@
   height: 30px;
   padding: 0 11px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: transparent;
-  color: rgb(255 255 255 / 0.82);
+  color: var(--chrome-muted);
   font: 500 0.8rem/1 var(--font);
   white-space: nowrap;
 }
@@ -149,7 +148,7 @@
   font-weight: 700;
 }
 .tool:hover:not([aria-checked='true']):not(:disabled) {
-  background: rgb(255 255 255 / 0.1);
+  background: var(--chrome-hover);
 }
 
 /* Mode activable : un interrupteur, pas un bouton. */
@@ -161,7 +160,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: rgb(255 255 255 / 0.82);
+  color: var(--chrome-muted);
   font: 500 0.8rem/1 var(--font);
   white-space: nowrap;
 }
@@ -170,7 +169,7 @@
   width: 28px;
   height: 16px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.25);
+  background: var(--chrome-line);
   transition: background 0.15s;
 }
 .switch::before {
@@ -202,12 +201,12 @@
   height: 30px;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: transparent;
   color: inherit;
 }
 .iconButton:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.1);
+  background: var(--chrome-hover);
 }
 
 /* Réglage du terrain : onglets soulignés. */
@@ -220,7 +219,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: rgb(255 255 255 / 0.6);
+  color: var(--chrome-muted);
   font: 500 0.76rem/1 var(--font);
   white-space: nowrap;
 }
@@ -240,12 +239,12 @@
   padding: 0;
   border: 0;
   background: none;
-  color: #fca5a5;
+  color: var(--danger-on-chrome);
   font: 500 0.76rem/1 var(--font);
   white-space: nowrap;
 }
 .clear:hover:not(:disabled) {
-  color: #fecaca;
+  color: #ffffff;
   text-decoration: underline;
 }
 

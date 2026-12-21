@@ -29,6 +29,7 @@ import { useTutorialStore } from '../store/tutorialStore';
 import { useUiStore } from '../store/uiStore';
 import { t } from '../i18n';
 import styles from './Tutorial.module.css';
+import { Icon } from './Icon';
 
 /** Marge claire autour d'un élément mis en valeur, et autour d'une zone qui reste utilisable. */
 const LIT_PADDING = 6;
@@ -333,7 +334,7 @@ function TutorialRun() {
             data-task-status={status}
           >
             <span className={styles.mark} aria-hidden="true">
-              {status === 'done' ? '✓' : '○'}
+              <Icon name={status === 'done' ? 'check' : 'circle'} size={14} />
             </span>
             {t(`tour.task.${step.task}.${status}`)}
           </p>

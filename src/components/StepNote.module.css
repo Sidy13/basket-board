@@ -8,7 +8,7 @@
   width: 100%;
   padding: 7px 8px;
   border: 1px solid var(--accent-strong);
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   font: 400 1rem/1.35 var(--font);
@@ -25,16 +25,16 @@
   padding: 7px 9px;
   border: 0;
   border-left: 3px solid var(--accent-strong);
-  border-radius: 6px;
-  background: #fef3c7;
-  color: #4a3200;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
   font: 400 0.78rem/1.4 var(--font);
   text-align: left;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
 .text:hover {
-  background: #fde68a;
+  background: var(--accent-soft-line);
 }
 .add {
   align-self: flex-start;

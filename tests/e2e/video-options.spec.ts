@@ -62,11 +62,11 @@ async function frame(page: Page, showCurves: boolean, court: 'half' | 'full', al
       Object.assign(canvas, video.canvasSize(play, { showCurves: curves, showNotes: false }));
       const ctx = canvas.getContext('2d')!;
       video.drawFrame(ctx, scene, 0);
-      // Pixels de la couleur des courbes de l'attaque (#1e3a8a), hors contour des jetons.
+      // Pixels de la couleur des courbes de l'attaque (#1c3f94), hors contour des jetons.
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       let ink = 0;
       for (let i = 0; i < data.length; i += 4) {
-        if (data[i] === 30 && data[i + 1] === 58 && data[i + 2] === 138) ink++;
+        if (data[i] === 28 && data[i + 1] === 63 && data[i + 2] === 148) ink++;
       }
       // Pixels sombres dans les 3 colonnes de chaque bord du bandeau : la légende y déborderait.
       let clipped = 0;
@@ -194,7 +194,7 @@ test('la vidéo ne montre que les courbes de l’étape en cours, comme la lectu
             const py = Math.round((0.4 * 14 + 1) * 48);
             const data = ctx.getImageData(px - 6, py - 6, 12, 12).data;
             for (let i = 0; i < data.length; i += 4) {
-              if (data[i] === 30 && data[i + 1] === 58 && data[i + 2] === 138) return 1;
+              if (data[i] === 28 && data[i + 1] === 63 && data[i + 2] === 148) return 1;
             }
             return 0;
           })

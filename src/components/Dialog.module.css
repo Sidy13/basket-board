@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgb(15 23 42 / 0.45);
+  background: rgb(23 32 43 / 0.4);
 }
 .dialog {
   display: flex;
@@ -13,9 +13,9 @@
   gap: 14px;
   width: min(440px, 100%);
   padding: 20px;
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 0 20px 50px rgb(0 0 0 / 0.3);
+  box-shadow: var(--shadow-float);
 }
 .title {
   margin: 0;
@@ -38,7 +38,7 @@
   height: 36px;
   padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   font: 400 1rem/1 var(--font);
   color: var(--text);
 }
@@ -56,15 +56,15 @@
   height: 32px;
   padding: 0 13px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   font: 600 0.8rem/1 var(--font);
 }
 .primary {
   border-color: var(--accent-strong);
-  background: var(--accent-strong);
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-text);
 }
 .danger {
   border-color: var(--danger);

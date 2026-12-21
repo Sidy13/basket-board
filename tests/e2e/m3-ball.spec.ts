@@ -95,7 +95,7 @@ test('critère M3 : passe, écran puis dribble, lisibles et cohérents', async (
   await openPanel(page, 'steps');
   await expect(
     page.locator('section[aria-label="Étapes"] li').nth(1).locator('div button'),
-  ).toHaveText('⠿⊥CÉcran›');
+  ).toHaveText('CÉcran›');
 
   await page.getByRole('radio', { name: 'Sélection' }).click();
   await page.keyboard.press('Escape');

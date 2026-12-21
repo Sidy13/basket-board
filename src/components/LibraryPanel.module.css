@@ -4,7 +4,7 @@
   z-index: 30;
   display: flex;
   justify-content: flex-end;
-  background: rgb(15 23 42 / 0.35);
+  background: rgb(23 32 43 / 0.35);
 }
 .drawer {
   display: flex;
@@ -15,7 +15,7 @@
   padding: 16px;
   overflow-y: auto;
   background: var(--surface);
-  box-shadow: -12px 0 30px rgb(0 0 0 / 0.2);
+  box-shadow: var(--shadow-float);
 }
 .header {
   display: flex;
@@ -39,7 +39,7 @@
   width: 30px;
   height: 30px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text-muted);
   font-size: 0.95rem;
@@ -82,7 +82,7 @@
   height: 30px;
   padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   font: 550 0.77rem/1 var(--font);
@@ -95,8 +95,8 @@
 .primary,
 .primary:hover:not(:disabled) {
   border-color: var(--accent-strong);
-  background: var(--accent-strong);
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-text);
 }
 .primary:hover:not(:disabled) {
   filter: brightness(1.06);
@@ -112,7 +112,7 @@
 .chips {
   display: flex;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--radius);
 }
 .chip {
   height: 28px;
@@ -138,12 +138,12 @@
   align-items: center;
   gap: 6px;
   border: 1.5px solid var(--accent-strong);
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
   font-weight: 700;
 }
 .import:hover:not(:disabled) {
-  background: #fde68a;
+  background: var(--accent-soft-line);
 }
 
 /* Actions secondaires et destructives : du texte simple. */
@@ -179,7 +179,7 @@
   height: 34px;
   padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   /* 16 px : en dessous, l'iPad zoome sur le champ. */
   font: 400 1rem/1 var(--font);
 }
@@ -205,7 +205,7 @@
   gap: 10px 12px;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
 }
 .current {
   border-color: var(--accent-strong);
@@ -214,7 +214,7 @@
 .thumb {
   align-self: start;
   aspect-ratio: 1;
-  border-radius: 6px;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--backdrop);
 }
@@ -240,14 +240,14 @@
 }
 .badge {
   padding: 2px 7px;
-  border-radius: 5px;
-  background: var(--accent-strong);
-  color: #fff;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-text);
   font: 600 0.66rem/1.2 var(--font);
 }
 .twin {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
 }
 .broken {
   grid-template-columns: 1fr;
@@ -284,13 +284,13 @@
   min-height: 56px;
   padding: 6px 8px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius);
 }
 .rowThumb {
   flex: none;
   width: 48px;
   height: 48px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--backdrop);
 }
@@ -308,7 +308,7 @@
   height: 30px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: var(--surface);
   font-size: 0.85rem;
 }
@@ -317,8 +317,8 @@
 .playIcon:hover:not(:disabled) {
   margin-right: 4px;
   border-color: var(--accent-strong);
-  background: var(--accent-strong);
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-text);
 }
 .playIcon:disabled {
   border-color: var(--border);
@@ -353,7 +353,7 @@
 .help {
   padding: 8px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--backdrop);
   font-size: 0.78rem;
   line-height: 1.45;

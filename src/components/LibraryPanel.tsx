@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import { PlaybooksTab } from './PlaybooksTab';
 import { SystemsTab } from './SystemsTab';
 import styles from './LibraryPanel.module.css';
+import { Icon } from './Icon';
 
 const TABS: LibraryTab[] = ['systems', 'playbooks'];
 const TAB_LABEL = { systems: 'library.tabSystems', playbooks: 'library.tabPlaybooks' } as const;
@@ -41,7 +42,7 @@ function LibraryDrawer() {
             aria-label={t('library.close')}
             onClick={close}
           >
-            ✕
+            <Icon name="close" />
           </button>
         </header>
         <div className={styles.tabs} role="tablist" aria-label={t('library.tabs')}>

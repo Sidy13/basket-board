@@ -3,6 +3,7 @@ import { usePlayStore } from '../store/playStore';
 import { t, type MessageKey } from '../i18n';
 import { StepViewBar } from './StepViewBar';
 import styles from './PlaybackControls.module.css';
+import { Icon } from './Icon';
 
 const SPEED_LABEL: Record<Speed, MessageKey> = {
   0.5: 'playback.speedHalf',
@@ -34,7 +35,7 @@ export function PlaybackControls() {
             ? t('playback.manualNext')
             : t('playback.resume')
           : t('playback.play');
-  const mainIcon = status === 'playing' ? '❚❚' : status === 'ended' ? '↻' : '▶';
+  const mainIcon = status === 'playing' ? 'pause' : status === 'ended' ? 'replay' : 'play';
 
   return (
     <div
@@ -52,7 +53,7 @@ export function PlaybackControls() {
             title={t('playback.rewind')}
             onClick={() => pb.seek(0)}
           >
-            ⏮
+            <Icon name="rewind" />
           </button>
           <button
             type="button"
@@ -61,7 +62,7 @@ export function PlaybackControls() {
             title={t('playback.prev')}
             onClick={pb.prevStep}
           >
-            ◀︎
+            <Icon name="prev" />
           </button>
         </>
       )}
@@ -72,7 +73,7 @@ export function PlaybackControls() {
         aria-label={mainLabel}
         onClick={pb.toggle}
       >
-        <span aria-hidden="true">{mainIcon}</span>
+        <Icon name={mainIcon} />
         {!active && <span>{mainLabel}</span>}
       </button>
       {active && (
@@ -84,7 +85,7 @@ export function PlaybackControls() {
             title={t('playback.next')}
             onClick={pb.nextStep}
           >
-            ▶︎
+            <Icon name="next" />
           </button>
           <input
             className={styles.slider}
@@ -129,7 +130,8 @@ export function PlaybackControls() {
           <span className={styles.spacer} />
           <span className={styles.badge}>{t('playback.readOnly')}</span>
           <button type="button" className={`tap ${styles.stop}`} onClick={pb.stop}>
-            ✕ {t('playback.stop')}
+            <Icon name="close" />
+            {t('playback.stop')}
           </button>
         </>
       )}

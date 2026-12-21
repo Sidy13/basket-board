@@ -1,27 +1,45 @@
 :root {
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Direction artistique « bleu roi » : barre bleu roi, action orange ballon, terrain érable.
+     Toute couleur, rayon ou opacité de l'interface passe par ces variables. */
+  --font: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius: 6px;
   --text: #17202b;
-  --text-muted: #5b6673;
+  --text-muted: #535d69;
   --surface: #ffffff;
-  --backdrop: #e9edf1;
-  --border: #d7dde3;
-  --chrome: #1f2a37;
-  --chrome-text: #f4f6f8;
-  --accent: #f59e0b;
-  --accent-strong: #d97706;
-  --danger: #c2410c;
+  --backdrop: #f4f5f6;
+  --border: #d5dae0;
+  --chrome: #1c3f94;
+  --chrome-text: #ffffff;
+  --chrome-muted: rgb(255 255 255 / 0.78);
+  --chrome-line: rgb(255 255 255 / 0.3);
+  --chrome-hover: rgb(255 255 255 / 0.12);
+  --chrome-well: rgb(0 0 0 / 0.22);
+  --chrome-tint: #dce4f5;
+  --accent: #e8772e;
+  --accent-strong: #c85f1c;
+  --accent-text: #17202b;
+  --accent-soft: #fbe7d8;
+  --accent-soft-line: #f2c6a4;
+  --accent-ink: #7a3408;
+  --success-soft: #dcefe4;
+  --success-ink: #1d5e3c;
+  --danger: #b4232f;
+  --danger-soft: #fbe9ea;
+  --danger-on-chrome: #ffc9cd;
 
-  --court-floor: #efe0c2;
-  --court-line: #23303f;
-  --rim: #e4572e;
+  --court-floor: #e4cb9c;
+  --court-line: #2a2219;
+  --rim: #d9541f;
 
-  --offense: #1d4ed8;
-  --offense-dark: #1e3a8a;
-  --defense: #dc2626;
+  --offense: #2d6bea;
+  --offense-dark: #1c3f94;
+  --defense: #d7263d;
   --defense-fill: #ffffff;
-  --ball: #f97316;
-  --ball-seam: #7c2d12;
-  --warning: #b91c1c;
+  --ball: #e8772e;
+  --ball-seam: #4a2209;
+  --warning: #b4232f;
+  --shadow-soft: 0 1px 2px rgb(23 32 43 / 0.12);
+  --shadow-float: 0 4px 14px rgb(23 32 43 / 0.22);
 
   font-family: var(--font);
   color: var(--text);

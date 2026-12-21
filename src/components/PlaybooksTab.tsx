@@ -77,7 +77,8 @@ function PlaybookEditor({ playbook }: { playbook: Playbook }) {
         className={`tap ${styles.link} ${styles.back}`}
         onClick={() => editPlaybook(null)}
       >
-        ← {t('playbook.back')}
+        <Icon name="back" size={14} />
+        {t('playbook.back')}
       </button>
       <h3 className={styles.heading} data-playbook-title="">
         {playbook.title}
@@ -122,7 +123,7 @@ function PlaybookEditor({ playbook }: { playbook: Playbook }) {
                 aria-label={t('playbook.review', { title })}
                 onClick={() => void openSystem(id, true)}
               >
-                ▶
+                <Icon name="play" />
               </button>
               <button
                 type="button"
@@ -131,7 +132,7 @@ function PlaybookEditor({ playbook }: { playbook: Playbook }) {
                 aria-label={t('playbook.moveUp', { title })}
                 onClick={() => movePlaybookItem(playbook.id, i, i - 1)}
               >
-                ↑
+                <Icon name="up" />
               </button>
               <button
                 type="button"
@@ -140,7 +141,7 @@ function PlaybookEditor({ playbook }: { playbook: Playbook }) {
                 aria-label={t('playbook.moveDown', { title })}
                 onClick={() => movePlaybookItem(playbook.id, i, i + 1)}
               >
-                ↓
+                <Icon name="down" />
               </button>
               <button
                 type="button"

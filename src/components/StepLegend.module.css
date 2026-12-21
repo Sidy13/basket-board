@@ -18,7 +18,7 @@
   flex: none;
   width: 6mm;
   height: 6mm;
-  border: 0.4mm solid #17202b;
+  border: 0.4mm solid var(--text);
   border-radius: 50%;
   font-weight: 700;
   font-size: 9pt;

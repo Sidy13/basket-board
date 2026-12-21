@@ -2,7 +2,7 @@ import { possessionIssues } from '../domain/possession';
 import { maxStep, stepGroups, stepNote } from '../domain/steps';
 import { clampStepView, type StepView } from '../domain/stepView';
 import { addStepAfterLast, dropAction, focusAction, insertStepAt } from '../store/commands';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { StepNote } from './StepNote';
 import type { ActionType } from '../domain/types';
 import { createPortal } from 'react-dom';
@@ -13,12 +13,12 @@ import { t } from '../i18n';
 import styles from './StepPanel.module.css';
 
 /** Pictogramme de chaque type d'action, repris des conventions de l'ardoise. */
-const GLYPH: Record<ActionType, string> = {
-  move: '→',
-  dribble: '〰',
-  pass: '⇢',
-  shot: '⇨',
-  screen: '⊥',
+const GLYPH: Record<ActionType, IconName> = {
+  move: 'move',
+  dribble: 'dribble',
+  pass: 'pass',
+  shot: 'shot',
+  screen: 'screen',
 };
 
 /**
@@ -253,10 +253,10 @@ export function StepPanel() {
                             })}
                             onPointerDown={(e) => startGrip(e, a.id)}
                           >
-                            ⠿
+                            <Icon name="grip" size={14} />
                           </span>
                           <span className={styles.glyph} aria-hidden="true">
-                            {GLYPH[a.type]}
+                            <Icon name={GLYPH[a.type]} size={14} />
                           </span>
                           <span className={styles.who}>{label}</span>
                           <span className={styles.kind}>{t(`action.${a.type}`)}</span>

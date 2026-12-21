@@ -11,6 +11,7 @@ import { startTutorial } from '../store/tutorialCommands';
 import { t } from '../i18n';
 import { AppStatus } from './AppStatus';
 import { Icon } from './Icon';
+import { Logo } from './Logo';
 import styles from './Toolbar.module.css';
 
 const COURTS: CourtType[] = ['half', 'full'];
@@ -50,7 +51,7 @@ export function Toolbar() {
       <div className={styles.topRow}>
         <h1 className={styles.brand}>
           <span className={styles.logo}>
-            <Icon name="ball" size={18} />
+            <Logo size={30} />
           </span>
           {t('app.title')}
         </h1>

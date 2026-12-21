@@ -199,7 +199,8 @@ export function SystemsTab() {
                   className={`tap ${styles.action}`}
                   onClick={() => void openSystem(item.id, true)}
                 >
-                  ▶ {t('library.review')}
+                  <Icon name="play" size={14} />
+                  {t('library.review')}
                 </button>
                 <span className={styles.actionsSpacer} />
                 <button

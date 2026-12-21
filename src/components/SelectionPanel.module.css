@@ -24,7 +24,7 @@
   height: 32px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: var(--surface);
   font: 650 0.8rem/1 var(--font);
   color: var(--text);
@@ -42,7 +42,7 @@
   height: 32px;
   margin-top: 6px;
   border: 1px solid var(--danger);
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--danger);
   font: 600 0.78rem/1 var(--font);
@@ -61,7 +61,7 @@
   height: 32px;
   margin-top: 6px;
   border: 2px solid var(--ball);
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ball-seam);
   font: 650 0.78rem/1 var(--font);
@@ -93,7 +93,7 @@
   height: 32px;
   padding: 0 8px;
   border: 2px solid var(--offense);
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--offense-dark);
   font: 650 0.8rem/1 var(--font);
@@ -126,7 +126,7 @@
   min-width: 44px;
   padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   font: 600 0.77rem/1 var(--font);

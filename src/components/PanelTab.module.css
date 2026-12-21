@@ -30,13 +30,13 @@
   background: var(--chrome);
   color: var(--chrome-text);
   font: 650 0.76rem/1 var(--font);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+  box-shadow: var(--shadow-float);
 }
 .left .face {
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
 }
 .right .face {
-  border-radius: 10px 0 0 10px;
+  border-radius: var(--radius) 0 0 var(--radius);
 }
 .label {
   writing-mode: vertical-rl;

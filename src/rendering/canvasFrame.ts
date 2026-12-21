@@ -9,6 +9,10 @@ import { BADGE_RADIUS, crossPath } from './markers';
 import { LEGEND_HEIGHT, legendSample, legendTypes, SAMPLE_LENGTH } from './videoLegend';
 import { tokenText, type TokenStyle } from './tokenText';
 
+/** Police de l'interface (Archivo, chargée avec l'application), repli système. */
+const CANVAS_FONT =
+  "'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
 export interface FrameColors {
   backdrop: string;
   floor: string;
@@ -28,16 +32,16 @@ export function readColors(root: Element = document.documentElement): FrameColor
   const css = getComputedStyle(root);
   const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
   return {
-    backdrop: v('--backdrop', '#e9edf1'),
-    floor: v('--court-floor', '#efe0c2'),
-    line: v('--court-line', '#23303f'),
-    rim: v('--rim', '#e4572e'),
-    offense: v('--offense', '#1d4ed8'),
-    offenseDark: v('--offense-dark', '#1e3a8a'),
-    defense: v('--defense', '#dc2626'),
+    backdrop: v('--backdrop', '#f4f5f6'),
+    floor: v('--court-floor', '#e4cb9c'),
+    line: v('--court-line', '#2a2219'),
+    rim: v('--rim', '#d9541f'),
+    offense: v('--offense', '#2d6bea'),
+    offenseDark: v('--offense-dark', '#1c3f94'),
+    defense: v('--defense', '#d7263d'),
     defenseFill: v('--defense-fill', '#ffffff'),
-    ball: v('--ball', '#f97316'),
-    ballSeam: v('--ball-seam', '#7c2d12'),
+    ball: v('--ball', '#e8772e'),
+    ballSeam: v('--ball-seam', '#4a2209'),
     text: v('--text', '#17202b'),
   };
 }
@@ -196,7 +200,7 @@ function text(
   const s = scene.scale;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.font = `700 ${Math.round(sizeMeters * s)}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`;
+  ctx.font = `700 ${Math.round(sizeMeters * s)}px ${CANVAS_FONT}`;
   ctx.fillStyle = color;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
@@ -317,8 +321,7 @@ function drawBall(
   ctx.restore();
 }
 
-const fontOf = (px: number) =>
-  `700 ${Math.round(px)}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`;
+const fontOf = (px: number) => `700 ${Math.round(px)}px ${CANVAS_FONT}`;
 
 /** Bandeau sous le terrain : un trait d'exemple et son nom, répartis sur la largeur. */
 function drawLegend(ctx: CanvasRenderingContext2D, scene: VideoScene): void {

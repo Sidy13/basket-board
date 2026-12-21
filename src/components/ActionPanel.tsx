@@ -11,6 +11,7 @@ import {
 import { useUiStore } from '../store/uiStore';
 import { t } from '../i18n';
 import styles from './SelectionPanel.module.css';
+import { Icon } from './Icon';
 
 /** Rotation par appui sur un bouton, en degrés (la poignée du terrain est plus fine). */
 const TURN = 15;
@@ -85,7 +86,8 @@ export function ActionPanel({ play, actions }: { play: Play; actions: Action[] }
                 })}
                 onClick={() => pickAction(a.id, true)}
               >
-                {t(`action.${a.type}`)} · {playerOf.get(a.playerId)?.position ?? '?'} ✕
+                {t(`action.${a.type}`)} · {playerOf.get(a.playerId)?.position ?? '?'}
+                <Icon name="close" size={14} />
               </button>
             </li>
           ))}
@@ -146,7 +148,7 @@ export function ActionPanel({ play, actions }: { play: Play; actions: Action[] }
                 aria-label={t(turn < 0 ? 'screen.turnLeft' : 'screen.turnRight', { angle: TURN })}
                 onClick={() => setScreenBarAngle(single.id, (single.barAngle ?? 0) + turn)}
               >
-                {turn < 0 ? '↺' : '↻'} {TURN}°
+                <Icon name={turn < 0 ? 'rotateLeft' : 'rotateRight'} size={14} /> {TURN}°
               </button>
             ))}
             <button
